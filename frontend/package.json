@@ -1,39 +1,29 @@
 {
   "name": "codecat-frontend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "proxy": "http://localhost:8080",
   "dependencies": {
-    "@lottiefiles/react-lottie-player": "^3.6.0",
     "@stripe/react-stripe-js": "^2.0.0",
     "@stripe/stripe-js": "^3.0.0",
     "axios": "^1.6.7",
     "date-fns": "^3.3.1",
     "firebase": "^10.8.0",
+    "framer-motion": "^12.0.0",
     "lucide-react": "^1.17.0",
+    "next": "14.2.35",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-hot-toast": "^2.4.1",
-    "react-router-dom": "^6.22.0",
-    "react-scripts": "5.0.1"
+    "react-hot-toast": "^2.4.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.19"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "dev": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
   }
 }

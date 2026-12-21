@@ -1,10 +1,12 @@
+"use client";
+
 import React, { useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import { CardElement, Elements, useStripe, useElements } from '@stripe/react-stripe-js';
 import { processPayment, confirmPayment } from '../../services/api';
 import { toast } from 'react-hot-toast';
 
-const stripePromise = loadStripe(process.env.REACT_APP_STRIPE_PUBLIC_KEY || 'pk_test_your_stripe_key_here');
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY || 'pk_test_your_stripe_key_here');
 
 function PaymentFormContent({ courseId, amount, onSuccess }) {
   const stripe = useStripe();

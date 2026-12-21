@@ -2,8 +2,8 @@
 import axios from "axios";
 import { auth } from "./firebase";
 
-// In development, use relative path to leverage package.json proxy to avoid CORS
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8080";
+// Prefer same-origin Next.js rewrites or explicit NEXT_PUBLIC_API_URL
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 // Create axios instance
 const api = axios.create({
   baseURL: API_BASE,
@@ -13,7 +13,7 @@ const api = axios.create({
 // Auto-attach Firebase ID token to every request
 api.interceptors.request.use(
   async (config) => {
-    if (config._skipInterceptor) return config;
+    if (config._skipInterceptor || !auth) return config;
 
     let user = auth.currentUser;
 
