@@ -60,7 +60,7 @@ const PORTAL_POINTS = [
   {
     title: "Weekly build prompts",
     detail:
-      "One focused project each week—small enough for school calendars, concrete enough to share.",
+      "One focused project each week, small enough for school calendars and concrete enough to share.",
   },
   {
     title: "Written parent notes",
@@ -83,7 +83,7 @@ const MENTOR_PROMISES = [
   {
     label: "Real voices only",
     detail:
-      "Founding mentor portraits and bios publish here as cohorts launch—never stock models or fake quotes.",
+      "Founding mentor portraits and bios publish here as cohorts launch. Never stock models or fake quotes.",
   },
 ];
 
@@ -340,7 +340,7 @@ export default function HomePage() {
                   Three stages that grow with your child
                 </h2>
                 <p className="mt-3 text-[17px] leading-[1.6] text-[#524b45]">
-                  Every learner starts at the right pace—no prior coding
+                  Every learner starts at the right pace, with no prior coding
                   required.
                 </p>
               </div>
@@ -496,7 +496,7 @@ export default function HomePage() {
                       Mentor takeaway
                     </dt>
                     <dd className="sm:col-span-8 text-[#524b45]">
-                      Great instinct testing boundary cases independently—ready
+                      Great instinct testing boundary cases independently. Ready
                       for functions next&nbsp;week.
                     </dd>
                   </div>
@@ -506,7 +506,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Band 5: Mentors — clean asymmetric editorial layout (no repeated icon cards) */}
+        {/* Band 5: Mentors (clean asymmetric editorial layout, no repeated icon cards) */}
         <section
           id="mentors"
           aria-label="Mentors and standards"
@@ -585,7 +585,7 @@ export default function HomePage() {
                 Try a 30-minute live class first
               </h2>
               <p className="mt-3 text-[16px] sm:text-[17px] leading-[1.6] text-[#524b45] max-w-md mx-auto">
-                Matched to your child&apos;s age and time zone—no payment step,
+                Matched to your child&apos;s age and time zone. No payment step,
                 no cold calls.
               </p>
               <div className="mt-8 flex justify-center">

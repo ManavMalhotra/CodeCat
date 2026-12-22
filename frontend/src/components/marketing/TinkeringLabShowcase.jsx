@@ -134,7 +134,7 @@ function LabPreviewFrame({ id }) {
         </div>
 
         <p className="text-sm text-light-text-secondary dark:text-surface-muted">
-          Covers semantic HTML, CSS layouts, forms, and JavaScript interactivity—no hardware kit required.
+          Covers semantic HTML, CSS layouts, forms, and JavaScript interactivity. No hardware kit required.
         </p>
       </div>
     );

@@ -18,7 +18,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-3 text-sm text-light-text-secondary dark:text-surface-muted">
-            Baseline draft — have legal counsel review and finalize this policy
+            Baseline draft: have legal counsel review and finalize this policy
             before public launch, especially for KG–12 learner privacy laws in
             your operating regions.
           </p>

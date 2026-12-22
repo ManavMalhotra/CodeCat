@@ -181,53 +181,53 @@ export default function AdminEnrollments() {
 
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Students</p>
-              <h3 className="text-3xl font-bold text-brand-400">{uniqueStudentIds}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Students</p>
+              <h3 className="text-3xl font-bold text-brand-700">{uniqueStudentIds}</h3>
               <p className="text-slate-500 text-xs mt-2">Unique students</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Enrollments</p>
-              <h3 className="text-3xl font-bold text-emerald-400">{totalEnrollments}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Enrollments</p>
+              <h3 className="text-3xl font-bold text-emerald-700">{totalEnrollments}</h3>
               <p className="text-slate-500 text-xs mt-2">Active enrollments</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Weekly</p>
-              <h3 className="text-3xl font-bold text-emerald-400">{weeklyCount}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Weekly</p>
+              <h3 className="text-3xl font-bold text-emerald-700">{weeklyCount}</h3>
               <p className="text-slate-500 text-xs mt-2">Last 7 days</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Monthly</p>
-              <h3 className="text-3xl font-bold text-amber-400">{monthlyCount}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Monthly</p>
+              <h3 className="text-3xl font-bold text-amber-700">{monthlyCount}</h3>
               <p className="text-slate-500 text-xs mt-2">Last 30 days</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Courses</p>
-              <h3 className="text-3xl font-bold text-amber-400">{courses.length}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Courses</p>
+              <h3 className="text-3xl font-bold text-amber-700">{courses.length}</h3>
               <p className="text-slate-500 text-xs mt-2">Available courses</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Pending Requests</p>
-              <h3 className="text-3xl font-bold text-violet-400">{requests.length}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Pending Requests</p>
+              <h3 className="text-3xl font-bold text-brand-700">{requests.length}</h3>
               <p className="text-slate-500 text-xs mt-2">Awaiting approval</p>
             </div>
           </div>
 
           {/* Course Capacity Overview */}
-          <div className="glass-card p-6 rounded-xl border border-surface-border">
-            <h3 className="text-lg font-display font-bold text-white mb-6">Course Capacity Overview</h3>
+          <div className="glass-card p-6 rounded-xl border border-light-border">
+            <h3 className="text-lg font-display font-bold text-light-text mb-6">Course Capacity Overview</h3>
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {Array(4).fill(0).map((_, i) => <CardSkeleton key={i} />)}
               </div>
             ) : courseStats.length === 0 ? (
-              <p className="text-slate-400">No courses found</p>
+              <p className="text-light-text-secondary">No courses found</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {courseStats.map((course) => (
-                  <div key={course.id} className="p-4 rounded-lg bg-surface-hover border border-surface-border">
+                  <div key={course.id} className="p-4 rounded-lg bg-light-hover border border-light-border">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="font-semibold text-white text-sm truncate flex-1 mr-2">
+                      <p className="font-semibold text-light-text text-sm truncate flex-1 mr-2">
                         {course.title || course.name}
                       </p>
                       <Badge variant={course.occupancy > 80 ? "warn" : "success"}>
@@ -235,15 +235,15 @@ export default function AdminEnrollments() {
                       </Badge>
                     </div>
                     <div className="space-y-1 text-xs">
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-light-text-secondary">
                         <span>Enrolled:</span>
-                        <span className="text-emerald-400 font-semibold">{course.enrolled}/{course.maxSeats}</span>
+                        <span className="text-emerald-700 font-semibold">{course.enrolled}/{course.maxSeats}</span>
                       </div>
-                      <div className="flex justify-between text-slate-400">
+                      <div className="flex justify-between text-light-text-secondary">
                         <span>Available:</span>
-                        <span className="text-blue-400 font-semibold">{course.available} seats</span>
+                        <span className="text-blue-700 font-semibold">{course.available} seats</span>
                       </div>
-                      <div className="w-full bg-surface-border rounded-full h-2 mt-2">
+                      <div className="w-full bg-light-border rounded-full h-2 mt-2">
                         <div
                           className={`h-2 rounded-full transition-all ${course.occupancy > 80 ? "bg-orange-500" : "bg-emerald-500"}`}
                           style={{ width: `${Math.min(course.occupancy, 100)}%` }}
@@ -257,10 +257,10 @@ export default function AdminEnrollments() {
           </div>
 
           {/* Enrollments by Category */}
-          <div className="glass-card p-6 rounded-xl border border-surface-border">
-            <h3 className="text-lg font-display font-bold text-white mb-4">Enrollments by Category</h3>
+          <div className="glass-card p-6 rounded-xl border border-light-border">
+            <h3 className="text-lg font-display font-bold text-light-text mb-4">Enrollments by Category</h3>
             {courses.length === 0 ? (
-              <p className="text-slate-400">No courses found</p>
+              <p className="text-light-text-secondary">No courses found</p>
             ) : (
               <div className="space-y-4">
                 {Object.entries(
@@ -275,10 +275,10 @@ export default function AdminEnrollments() {
                     (s, cc) => s + ((enrollmentsByCourse[cc.id] || []).length), 0
                   );
                   return (
-                    <div key={cat} className="border-b border-surface-border pb-4">
+                    <div key={cat} className="border-b border-light-border pb-4">
                       <div className="mb-3">
-                        <p className="text-sm text-slate-400 uppercase font-semibold">{cat}</p>
-                        <h4 className="text-lg font-semibold text-white">
+                        <p className="text-sm text-light-text-secondary uppercase font-semibold">{cat}</p>
+                        <h4 className="text-lg font-semibold text-light-text">
                           {totalInCategory} student{totalInCategory !== 1 ? 's' : ''} enrolled
                         </h4>
                       </div>
@@ -286,20 +286,20 @@ export default function AdminEnrollments() {
                         {catCourses.map((course) => {
                           const enrolls = enrollmentsByCourse[course.id] || [];
                           return (
-                            <div key={course.id} className="p-3 rounded-lg bg-surface/20 border border-surface-border">
+                            <div key={course.id} className="p-3 rounded-lg bg-light-bg/20 border border-light-border">
                               <div className="flex items-center justify-between mb-2">
                                 <div>
-                                  <div className="font-medium text-white text-sm">{course.title || course.name}</div>
-                                  <div className="text-xs text-slate-400">{enrolls.length} enrolled</div>
+                                  <div className="font-medium text-light-text text-sm">{course.title || course.name}</div>
+                                  <div className="text-xs text-light-text-secondary">{enrolls.length} enrolled</div>
                                 </div>
-                                <div className="text-xs text-slate-400">
+                                <div className="text-xs text-light-text-secondary">
                                   Seats: {course.maxStudents || course.maxSeats || '-'}
                                 </div>
                               </div>
                               {enrolls.length === 0 ? (
                                 <p className="text-slate-500 text-xs">No students enrolled</p>
                               ) : (
-                                <ul className="list-disc ml-4 max-h-28 overflow-y-auto text-slate-300 text-xs space-y-1">
+                                <ul className="list-disc ml-4 max-h-28 overflow-y-auto text-light-text-secondary text-xs space-y-1">
                                   {enrolls.map((en) => (
                                     <li key={en.id || en.studentId}>
                                       {students.find(s => s.id === en.studentId)?.name || en.studentId}
@@ -319,33 +319,33 @@ export default function AdminEnrollments() {
           </div>
 
           {/* Enrollment Requests */}
-          <div ref={requestsRef} className="glass-card p-6 rounded-xl border border-surface-border">
-            <h3 className="text-lg font-display font-bold text-white mb-4">
+          <div ref={requestsRef} className="glass-card p-6 rounded-xl border border-light-border">
+            <h3 className="text-lg font-display font-bold text-light-text mb-4">
               Enrollment Requests
               {requests.length > 0 && (
-                <span className="ml-2 bg-red-500/20 text-red-400 text-xs px-2 py-1 rounded-full">
+                <span className="ml-2 bg-red-50 text-red-700 text-xs px-2 py-1 rounded-full">
                   {requests.length} pending
                 </span>
               )}
             </h3>
             {requests.length === 0 ? (
-              <p className="text-slate-400">No pending requests</p>
+              <p className="text-light-text-secondary">No pending requests</p>
             ) : (
               <div className="space-y-3">
                 {requests.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between bg-surface/20 p-4 rounded-lg border border-surface-border">
+                  <div key={r.id} className="flex items-center justify-between bg-light-bg/20 p-4 rounded-lg border border-light-border">
                     <div className="flex-1">
-                      <div className="font-medium text-white">
+                      <div className="font-medium text-light-text">
                         👤 {r.studentName || r.studentId}
                         {r.studentEmail && (
-                          <span className="text-slate-400 text-sm ml-2">({r.studentEmail})</span>
+                          <span className="text-light-text-secondary text-sm ml-2">({r.studentEmail})</span>
                         )}
                       </div>
-                      <div className="text-sm text-slate-400 mt-1">
+                      <div className="text-sm text-light-text-secondary mt-1">
                         📚 {r.courseName || r.courseId}
                       </div>
                       {r.message && (
-                        <div className="text-sm text-slate-300 mt-1">  "{r.message}"</div>
+                        <div className="text-sm text-light-text-secondary mt-1">  "{r.message}"</div>
                       )}
                       <div className="text-xs text-slate-500 mt-1">
                         {new Date(r.createdAt).toLocaleDateString()}
@@ -362,7 +362,7 @@ export default function AdminEnrollments() {
                             toast.error(err.message || 'Failed to approve');
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-semibold hover:bg-emerald-500 hover:text-white transition-all"
+                        className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-500 hover:text-white transition-all"
                       >
                         Approve
                       </button>
@@ -376,7 +376,7 @@ export default function AdminEnrollments() {
                             toast.error(err.message || 'Failed to reject');
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500 hover:text-white transition-all"
+                        className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-500 hover:text-white transition-all"
                       >
                         Reject
                       </button>
@@ -399,7 +399,7 @@ export default function AdminEnrollments() {
         >
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Select Student</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Select Student</label>
               <select
                 value={form.studentId}
                 onChange={(e) => setForm({ ...form, studentId: e.target.value })}
@@ -417,7 +417,7 @@ export default function AdminEnrollments() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Select Course</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Select Course</label>
               <select
                 value={form.courseId}
                 onChange={(e) => setForm({ ...form, courseId: e.target.value })}

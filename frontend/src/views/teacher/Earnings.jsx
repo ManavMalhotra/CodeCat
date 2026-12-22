@@ -116,7 +116,7 @@ function MonthRow({ month, max }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-sm font-bold text-amber-400 w-16 text-right">${month.amount}</span>
+      <span className="text-sm font-bold text-amber-700 w-16 text-right">${month.amount}</span>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function EarningRow({ cls, rate }) {
   return (
     <div className="flex items-center justify-between p-3 rounded-xl bg-light-hover/70 dark:bg-surface-hover hover:bg-light-hover dark:hover:bg-surface-hover transition-colors">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-sm">
+        <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-sm">
           <check />
         </div>
         <div>
@@ -139,7 +139,7 @@ function EarningRow({ cls, rate }) {
           <div className="text-xs text-light-text-secondary dark:text-slate-400">{date}</div>
         </div>
       </div>
-      <span className="text-sm font-bold text-emerald-400">+${rate}</span>
+      <span className="text-sm font-bold text-emerald-700">+${rate}</span>
     </div>
   );
 }

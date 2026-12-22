@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -57,5 +59,34 @@ public class LessonService {
 
         logger.info("Lesson with video created: {}", lesson.getId());
         return lesson.getId();
+    }
+
+    public Lesson getLesson(String lessonId) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        return db.collection(COLLECTION).document(lessonId).get().get().toObject(Lesson.class);
+    }
+
+    public List<Lesson> getLessonsByModule(String moduleId) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        List<Lesson> lessons = db.collection(COLLECTION)
+                .whereEqualTo("moduleId", moduleId)
+                .get().get()
+                .toObjects(Lesson.class);
+        lessons.sort(Comparator.comparingInt(Lesson::getOrderNo));
+        return lessons;
+    }
+
+    public String updateLesson(String lessonId, Lesson lesson) throws Exception {
+        lesson.setId(lessonId);
+        lesson.setUpdatedAt(System.currentTimeMillis());
+        Firestore db = FirestoreClient.getFirestore();
+        db.collection(COLLECTION).document(lessonId).set(lesson).get();
+        return "Lesson updated successfully";
+    }
+
+    public String deleteLesson(String lessonId) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        db.collection(COLLECTION).document(lessonId).delete().get();
+        return "Lesson deleted successfully";
     }
 }

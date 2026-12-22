@@ -15,7 +15,7 @@ const INTRO_STEPS = [
   {
     step: "01",
     title: "Level check",
-    body: "We match pace and starting concepts to your child's age—no prior coding required.",
+    body: "We match pace and starting concepts to your child's age, with no prior coding required.",
   },
   {
     step: "02",

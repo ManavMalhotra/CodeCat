@@ -35,7 +35,7 @@ const VETTING_STEPS = [
     icon: CalendarCheck2,
     title: "Verified profiles published later",
     detail:
-      "Real teacher portraits and approved quotes appear here once founding educators begin hosting cohorts—never placeholders.",
+      "Real teacher portraits and approved quotes appear here once founding educators begin hosting cohorts. We never use placeholders.",
   },
 ];
 

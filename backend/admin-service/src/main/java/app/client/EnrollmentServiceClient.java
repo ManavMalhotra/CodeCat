@@ -2,6 +2,7 @@ package app.client;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -17,12 +18,13 @@ import jakarta.servlet.http.HttpServletRequest;
 public class EnrollmentServiceClient {
 
     private final RestTemplate restTemplate;
+    private final String BASE_URL;
 
-    public EnrollmentServiceClient(RestTemplate restTemplate) {
+    public EnrollmentServiceClient(RestTemplate restTemplate,
+                                   @Value("${services.enrollment.url:http://localhost:8083}") String baseUrl) {
         this.restTemplate = restTemplate;
+        this.BASE_URL = baseUrl;
     }
-
-    private final String BASE_URL = "http://enrollment-service:8083";
 
     private HttpHeaders getHeaders() {
         HttpHeaders headers = new HttpHeaders();

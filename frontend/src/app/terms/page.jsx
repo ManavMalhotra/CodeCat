@@ -18,7 +18,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-3 text-sm text-light-text-secondary dark:text-surface-muted">
-            Baseline draft — have legal counsel review and finalize these terms
+            Baseline draft: have legal counsel review and finalize these terms
             before accepting live enrollments or payments.
           </p>
         </div>

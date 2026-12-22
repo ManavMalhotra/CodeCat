@@ -46,7 +46,7 @@ public class CourseController {
                     "teacher".equalsIgnoreCase(role) ||
                     courseService.isTeacher(uid, token);
 
-            if (!courseService.isTeacher(uid, token)) {
+            if (!isAuthorized) {
                 logger.warn("User {} is not authorized to create courses (requires teacher or admin)", uid);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can create courses ❌"));
@@ -108,7 +108,7 @@ public class CourseController {
                     "teacher".equalsIgnoreCase(role) ||
                     courseService.isTeacher(uid, token);
 
-            if (!courseService.isTeacher(uid, token)) {
+            if (!isAuthorized) {
                 logger.warn("User {} is not authorized to update courses (requires teacher or admin)", uid);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can update courses ❌"));
@@ -159,7 +159,7 @@ public class CourseController {
                     "teacher".equalsIgnoreCase(role) ||
                     courseService.isTeacher(uid, token);
 
-            if (!courseService.isTeacher(uid, token)) {
+            if (!isAuthorized) {
                 logger.warn("User {} is not authorized to delete courses (requires teacher or admin)", uid);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can delete courses ❌"));

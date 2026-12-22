@@ -56,11 +56,11 @@ function Modal({
       <div className={`relative ${sizeClasses[size]} w-full mx-4 glass-card p-6 animate-slide-up`}>
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
-          <h2 className="text-xl font-display font-bold text-white">{title}</h2>
+          <h2 className="text-xl font-display font-bold text-light-text">{title}</h2>
           {showClose && (
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-white transition-colors p-1"
+              className="text-light-text-secondary hover:text-light-text transition-colors p-1"
             >
               ✕
             </button>
@@ -68,7 +68,7 @@ function Modal({
         </div>
 
         {/* Body */}
-        <div className="text-slate-300">
+        <div className="text-light-text">
           {children}
         </div>
       </div>

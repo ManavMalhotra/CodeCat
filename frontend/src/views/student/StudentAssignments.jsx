@@ -149,12 +149,12 @@ export default function StudentAssignments() {
   return (
     <Layout title="My Assignments" subtitle="Submit your course assignments">
       {loading ? (
-        <div className="text-slate-400 text-center py-20">Loading...</div>
+        <div className="text-light-text-secondary text-center py-20">Loading...</div>
       ) : assignments.length === 0 ? (
         <div className="text-center py-20">
           <p className="text-4xl mb-4"><NotebookTextIcon /></p>
-          <p className="text-surface-text font-semibold">No assignments yet</p>
-          <p className="text-slate-400 text-sm mt-2">
+          <p className="text-light-text font-semibold">No assignments yet</p>
+          <p className="text-light-text-secondary text-sm mt-2">
             Enroll in a course to see assignments
           </p>
         </div>
@@ -162,38 +162,38 @@ export default function StudentAssignments() {
         <div className="space-y-6">
           {assignments.map((assignment) => (
             <div key={assignment.id}
-              className="glass-card p-6 border border-surface-border">
+              className="glass-card p-6 border border-light-border">
 
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-surface-text font-bold text-lg">
+                  <h3 className="text-light-text font-bold text-lg">
                     {assignment.title}
                   </h3>
-                  <p className="text-brand-400 text-sm">
+                  <p className="text-brand-700 text-sm">
                     <NotebookTextIcon className="inline-block mr-2" /> {assignment.courseName}
                   </p>
                 </div>
                 {assignment.dueDate && (
-                  <span className="text-xs bg-red-500/10 text-red-400
+                  <span className="text-xs bg-red-50 text-red-700
                                    px-3 py-1 rounded-full border border-red-500/20">
                     Due: {assignment.dueDate}
                   </span>
                 )}
               </div>
 
-              <p className="text-slate-300 text-sm mb-6 leading-relaxed">
+              <p className="text-light-text-secondary text-sm mb-6 leading-relaxed">
                 {assignment.description}
               </p>
 
               {/* ✅ Submitted check */}
               {submitted[assignment.id] ? (
-                <div className="bg-emerald-500/10 border border-emerald-500/30
-                                rounded-xl p-4 text-emerald-400 text-sm font-medium">
+                <div className="bg-emerald-50 border border-emerald-500/30
+                                rounded-xl p-4 text-emerald-700 text-sm font-medium">
                   <Check className="inline-block mr-2" /> Assignment Submitted Successfully!
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <label className="block text-sm text-slate-400 mb-2">
+                  <label className="block text-sm text-light-text-secondary mb-2">
                     Upload your submission (PDF or Word):
                   </label>
                   <input
@@ -203,7 +203,7 @@ export default function StudentAssignments() {
                       assignment.id, e.target.files[0] /* Add transform for hover scale */
                     )}
                     disabled={uploading[assignment.id]}
-                    className="text-slate-300 text-sm file:mr-4 file:py-2
+                    className="text-light-text-secondary text-sm file:mr-4 file:py-2
                                file:px-4 file:rounded-xl file:border-0
                                file:bg-brand-500 file:text-white
                                file:cursor-pointer hover:file:bg-brand-600"
@@ -211,11 +211,11 @@ export default function StudentAssignments() {
 
                   {uploading[assignment.id] && (
                     <div className="mt-2">
-                      <div className="flex justify-between text-xs text-slate-400 mb-1">
+                      <div className="flex justify-between text-xs text-light-text-secondary mb-1">
                         <span>Uploading...</span>
                         <span>{uploadProgress[assignment.id]}%</span>
                       </div>
-                      <div className="w-full bg-surface-border rounded-full h-2">
+                      <div className="w-full bg-light-border rounded-full h-2">
                         <div
                           className="bg-brand-500 h-2 rounded-full transition-all"
                           style={{ width: `${uploadProgress[assignment.id]}%` }}

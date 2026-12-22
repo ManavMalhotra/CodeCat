@@ -25,7 +25,7 @@ export const FAQ_GROUPS = [
         id: "portal-workflow",
         question: "What happens inside the student portal between live sessions?",
         answer:
-          "Every cohort connects directly to illustrated concept playbooks, short weekly build challenges, and written mentor progress notes—so parents can check what was built without chasing WhatsApp updates.",
+          "Every cohort connects directly to illustrated concept playbooks, short weekly build challenges, and written mentor progress notes. Parents can check what was built without chasing WhatsApp updates.",
       },
       {
         id: "booking-process",
@@ -55,7 +55,7 @@ export const FAQ_GROUPS = [
         id: "teacher-reviews",
         question: "How are mentor profiles published on the site?",
         answer:
-          "Only approved founding mentors with real backgrounds and consent are published here—never placeholder ratings or fabricated bios.",
+          "Only approved founding mentors with real backgrounds and consent are published here. We never use placeholder ratings or fabricated bios.",
       },
     ],
   },

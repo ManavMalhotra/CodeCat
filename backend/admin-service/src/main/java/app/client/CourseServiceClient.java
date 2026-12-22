@@ -1,5 +1,6 @@
 package app.client;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -14,12 +15,13 @@ import java.util.List;
 public class CourseServiceClient {
 
     private final RestTemplate restTemplate;
+    private final String BASE_URL;
 
-    public CourseServiceClient(RestTemplate restTemplate) {
+    public CourseServiceClient(RestTemplate restTemplate,
+                               @Value("${services.course.url:http://localhost:8082}") String baseUrl) {
         this.restTemplate = restTemplate;
+        this.BASE_URL = baseUrl;
     }
-
-    private final String BASE_URL = "http://course-service:8082";
 
     private HttpHeaders getHeaders() {
         HttpHeaders headers = new HttpHeaders();

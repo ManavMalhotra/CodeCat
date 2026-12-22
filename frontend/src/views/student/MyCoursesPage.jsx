@@ -112,49 +112,49 @@ export default function MyCoursesPage() {
             {/* Course Title & Instructor */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 text-xs font-semibold rounded-lg">
+                <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-lg">
                   Enrolled
                 </span>
               </div>
-              <h3 className="text-2xl font-display font-bold text-white mb-2">
+              <h3 className="text-2xl font-display font-bold text-light-text mb-2">
                 {selectedCourse.title}
               </h3>
               {selectedCourse.teacherName && (
-                <p className="text-slate-400 text-sm">
-                  <NotebookPen className="inline-block mr-2" /> Instructor: <span className="text-white font-semibold">{selectedCourse.teacherName}</span>
+                <p className="text-light-text-secondary text-sm">
+                  <NotebookPen className="inline-block mr-2" /> Instructor: <span className="text-light-text font-semibold">{selectedCourse.teacherName}</span>
                 </p>
               )}
             </div>
 
             {/* Description */}
             <div>
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <p className="text-light-text-secondary text-sm leading-relaxed">
                 {selectedCourse.description || "No description provided."}
               </p>
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-surface-hover/50 border border-surface-border">
+            <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-light-hover/50 border border-light-border">
               <div>
-                <div className="text-xs text-slate-400 mb-1 font-semibold">Price</div>
-                <div className="text-xl font-bold text-emerald-400">₹{selectedCourse.price}</div>
+                <div className="text-xs text-light-text-secondary mb-1 font-semibold">Price</div>
+                <div className="text-xl font-bold text-emerald-700">₹{selectedCourse.price}</div>
               </div>
               {selectedCourse.duration && (
                 <div>
-                  <div className="text-xs text-slate-400 mb-1 font-semibold">Duration</div>
+                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Duration</div>
                   <div className="text-xl font-bold text-cyan-400">{selectedCourse.duration}h</div>
                 </div>
               )}
               {selectedCourse.totalClasses && (
                 <div>
-                  <div className="text-xs text-slate-400 mb-1 font-semibold">Classes</div>
-                  <div className="text-xl font-bold text-violet-400">{selectedCourse.totalClasses}</div>
+                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Classes</div>
+                  <div className="text-xl font-bold text-brand-700">{selectedCourse.totalClasses}</div>
                 </div>
               )}
               {selectedCourse.level && (
                 <div>
-                  <div className="text-xs text-slate-400 mb-1 font-semibold">Level</div>
-                  <div className="text-xl font-bold text-amber-400">{selectedCourse.level}</div>
+                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Level</div>
+                  <div className="text-xl font-bold text-amber-700">{selectedCourse.level}</div>
                 </div>
               )}
             </div>
@@ -162,7 +162,7 @@ export default function MyCoursesPage() {
             {/* Modules */}
             {selectedCourse.modules && (
               <div>
-                <h4 className="text-sm font-semibold text-white mb-3">📖 Course Modules</h4>
+                <h4 className="text-sm font-semibold text-light-text mb-3">📖 Course Modules</h4>
                 <div className="space-y-2">
                   {(typeof selectedCourse.modules === 'string'
                     ? selectedCourse.modules.split(',')
@@ -170,10 +170,10 @@ export default function MyCoursesPage() {
                   ).map((module, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 transition-colors"
+                      className="flex items-center gap-3 p-3 rounded-lg bg-emerald-50 border border-emerald-500/20 hover:border-emerald-500/40 transition-colors"
                     >
-                      <span className="text-emerald-400 font-bold">✓</span>
-                      <span className="text-slate-300 text-sm">{module.trim()}</span>
+                      <span className="text-emerald-700 font-bold">✓</span>
+                      <span className="text-light-text-secondary text-sm">{module.trim()}</span>
                     </div>
                   ))}
                 </div>
@@ -205,7 +205,7 @@ export default function MyCoursesPage() {
       >
         <form onSubmit={handleSubmitTicket} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-2">
+            <label className="block text-sm font-semibold text-light-text-secondary mb-2">
               Subject
             </label>
             <input
@@ -218,7 +218,7 @@ export default function MyCoursesPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-2">
+            <label className="block text-sm font-semibold text-light-text-secondary mb-2">
               Message
             </label>
             <textarea
@@ -288,30 +288,30 @@ function EnrolledCourseCard({ course, onStartLearning, onViewDetails, onRaiseTic
         {/* Title & Status */}
         <div className="mb-3">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <h3 className="font-display font-semibold text-white text-base line-clamp-2 group-hover:text-brand-300 transition-colors flex-1">
+            <h3 className="font-display font-semibold text-light-text text-base line-clamp-2 group-hover:text-brand-700 transition-colors flex-1">
               {course.title}
             </h3>
-            <span className="px-2 py-1 bg-emerald-500/20 text-emerald-300 text-[10px] font-bold rounded whitespace-nowrap">
+            <span className="px-2 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded whitespace-nowrap">
               Enrolled
             </span>
           </div>
           {course.teacherName && (
-            <p className="text-slate-400 text-xs">👨‍🏫 {course.teacherName}</p>
+            <p className="text-light-text-secondary text-xs">👨‍🏫 {course.teacherName}</p>
           )}
         </div>
 
         {/* Description */}
-        <p className="text-slate-400 text-xs leading-relaxed mb-4 line-clamp-2 flex-1">
+        <p className="text-light-text-secondary text-xs leading-relaxed mb-4 line-clamp-2 flex-1">
           {course.description || "No description"}
         </p>
 
         {/* Progress Bar */}
-        <div className="mb-4 pb-4 border-b border-surface-border/50">
+        <div className="mb-4 pb-4 border-b border-light-border/50">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-300">Progress</span>
-            <span className="text-xs text-brand-400 font-bold">{progressPercent}%</span>
+            <span className="text-xs font-semibold text-light-text-secondary">Progress</span>
+            <span className="text-xs text-brand-700 font-bold">{progressPercent}%</span>
           </div>
-          <div className="w-full h-2 bg-surface-hover rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-light-hover rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-brand-500 to-brand-400 rounded-full transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
@@ -323,19 +323,19 @@ function EnrolledCourseCard({ course, onStartLearning, onViewDetails, onRaiseTic
         <div className="grid grid-cols-3 gap-2 mb-4 text-xs text-center">
           {course.totalClasses && (
             <div>
-              <div className="font-bold text-brand-400">{course.totalClasses}</div>
-              <div className="text-slate-400">Classes</div>
+              <div className="font-bold text-brand-700">{course.totalClasses}</div>
+              <div className="text-light-text-secondary">Classes</div>
             </div>
           )}
           {course.duration && (
             <div>
               <div className="font-bold text-cyan-400">{course.duration}h</div>
-              <div className="text-slate-400">Duration</div>
+              <div className="text-light-text-secondary">Duration</div>
             </div>
           )}
           <div>
-            <div className="font-bold text-emerald-400">₹{course.price}</div>
-            <div className="text-slate-400">Price</div>
+            <div className="font-bold text-emerald-700">₹{course.price}</div>
+            <div className="text-light-text-secondary">Price</div>
           </div>
         </div>
 
@@ -343,7 +343,7 @@ function EnrolledCourseCard({ course, onStartLearning, onViewDetails, onRaiseTic
         <div className="flex gap-2">
           <button
             onClick={onStartLearning}
-            className="flex-1 bg-brand-500/20 hover:bg-brand-500 text-brand-300 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
+            className="flex-1 bg-brand-500/20 hover:bg-brand-500 text-brand-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
           >
             Learn
           </button>
@@ -355,7 +355,7 @@ function EnrolledCourseCard({ course, onStartLearning, onViewDetails, onRaiseTic
           </button>
           <button
             onClick={onRaiseTicket}
-            className="flex-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
+            className="flex-1 bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
           >
             Support
           </button>

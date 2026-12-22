@@ -142,7 +142,7 @@ export default function TeacherClasses() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">
                 New Date & Time
               </label>
               <input
@@ -190,11 +190,11 @@ function ClassDetailRow({ cls, onReschedule, onCancel }) {
       <div className="flex items-start gap-5">
         {/* Date block */}
         <div className="w-14 h-14 rounded-xl bg-brand-500/10 flex flex-col items-center justify-center shrink-0">
-          <span className="text-xs text-brand-400 font-medium uppercase leading-none">
-            {start ? start.toLocaleDateString("en-US", { month: "short" }) : "—"}
+          <span className="text-xs text-brand-700 font-medium uppercase leading-none">
+            {start ? start.toLocaleDateString("en-US", { month: "short" }) : "--"}
           </span>
           <span className="text-xl font-display font-bold text-light-text dark:text-white">
-            {start ? start.getDate() : "—"}
+            {start ? start.getDate() : "--"}
           </span>
         </div>
 
@@ -245,7 +245,7 @@ function ClassDetailRow({ cls, onReschedule, onCancel }) {
               {isFuture && (
                 <button
                   onClick={onReschedule}
-                  className="text-xs bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 px-3 py-1.5 rounded-lg transition-colors font-medium"
+                  className="text-xs bg-amber-50 text-amber-700 hover:bg-amber-500/25 px-3 py-1.5 rounded-lg transition-colors font-medium"
                 >
                   Reschedule
                 </button>
@@ -253,7 +253,7 @@ function ClassDetailRow({ cls, onReschedule, onCancel }) {
               {isFuture && (
                 <button
                   onClick={onCancel}
-                  className="text-xs bg-red-500/15 text-red-400 hover:bg-red-500/25 px-3 py-1.5 rounded-lg transition-colors font-medium"
+                  className="text-xs bg-red-50 text-red-700 hover:bg-red-500/25 px-3 py-1.5 rounded-lg transition-colors font-medium"
                 >
                   Cancel
                 </button>

@@ -2,6 +2,7 @@ package app.client;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -20,12 +21,14 @@ import jakarta.servlet.http.HttpServletRequest;
 public class UserServiceClient {
 
     private final RestTemplate restTemplate;
+    private final String BASE_URL;
 
-    public UserServiceClient(RestTemplate restTemplate) {
+    public UserServiceClient(RestTemplate restTemplate,
+                             @Value("${services.user.url:http://localhost:8081}") String baseUrl) {
         this.restTemplate = restTemplate;
-    }
+        this.BASE_URL = baseUrl;
 
-    private static final String BASE_URL = "http://user-service:8081";
+    }
 
     // 🔥 COMMON HEADER METHOD
     private HttpHeaders getHeaders() {

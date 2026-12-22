@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { CodeCatLogo } from "@/components/brand/CodeCatLogo";
-import ThemeToggle from "@/components/ui/ThemeToggle";
 
 const NAV_ITEMS = {
   student: [
@@ -167,7 +166,6 @@ export default function Layout({ title, subtitle, actions, children }) {
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <ThemeToggle />
               {actions}
             </div>
           </div>

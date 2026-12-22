@@ -38,7 +38,7 @@ export default function SiteFooter() {
               <CodeCatLogo size={64} inverted />
             </Link>
             <p className="text-[#c9bcae] text-sm leading-relaxed max-w-sm">
-              1-on-1 and micro-cohort (max 5) live coding, block tinkering, and AI mental models for ages 6–16—taught by practicing engineers.
+              1-on-1 and micro-cohort (max 5) live coding, block tinkering, and AI mental models for ages 6 to 16, taught by practicing engineers.
             </p>
             {hasRealEmail ? (
               <a

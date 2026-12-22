@@ -82,7 +82,7 @@ export default function HowItWorksPage() {
             </h1>
             <p className="mt-4 text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed max-w-[60ch]">
               Every course connects scheduled live classes with ordered
-              self-paced modules, PDF notes, quizzes, and assignments—so
+              self-paced modules, PDF notes, quizzes, and assignments, so
               students, parents, and teachers stay on the same page.
             </p>
             <div className="mt-7 flex flex-wrap gap-3.5">

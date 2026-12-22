@@ -32,12 +32,12 @@ function Table({
   if (loading) {
     return (
       <div className="glass-card overflow-hidden">
-        <div className="divide-y divide-surface-border">
+        <div className="divide-y divide-light-border">
           {Array(5).fill(0).map((_, i) => (
             <div key={i} className="p-4 flex gap-4 animate-pulse">
-              <div className="h-4 bg-surface-border rounded flex-1" />
-              <div className="h-4 bg-surface-border rounded flex-1" />
-              <div className="h-4 bg-surface-border rounded flex-1" />
+              <div className="h-4 bg-light-border rounded flex-1" />
+              <div className="h-4 bg-light-border rounded flex-1" />
+              <div className="h-4 bg-light-border rounded flex-1" />
             </div>
           ))}
         </div>
@@ -59,7 +59,7 @@ function Table({
         {/* Table Header */}
         {columns && columns.length > 0 && (
           <thead>
-            <tr className="border-b border-surface-border">
+            <tr className="border-b border-light-border">
               {columns.map((col, i) => (
                 <th
                   key={i}
@@ -73,12 +73,12 @@ function Table({
         )}
 
         {/* Table Body */}
-        <tbody className="divide-y divide-surface-border">
+        <tbody className="divide-y divide-light-border">
           {data.map((row, i) => (
             renderRow ? (
               renderRow(row, i)
             ) : (
-              <tr key={i} className="hover:bg-surface-hover/50 transition-colors">
+              <tr key={i} className="hover:bg-light-hover transition-colors">
                 {columns && columns.map((col, j) => (
                   <td key={j} className="px-4 py-3 text-sm text-slate-300">
                     {typeof row === "object" ? row[col.toLowerCase()] : row}

@@ -16,6 +16,15 @@ export function generateMetadata({ params }) {
   return {
     title: course.title,
     description: course.summary,
+    alternates: {
+      canonical: `/courses/${course.slug}`,
+    },
+    openGraph: {
+      title: `${course.title} | CodeCat`,
+      description: course.summary,
+      url: `https://www.codecatjunior.com/courses/${course.slug}`,
+      type: "website",
+    },
   };
 }
 
@@ -28,8 +37,53 @@ export default function CourseDetailPage({ params }) {
     (c) => c.track === course.track && c.slug !== course.slug
   ).slice(0, 3);
 
+  const courseSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Course",
+        name: course.title,
+        description: course.summary,
+        educationalLevel: course.level,
+        provider: {
+          "@type": "EducationalOrganization",
+          name: "CodeCat",
+          sameAs: "https://www.codecatjunior.com",
+        },
+        url: `https://www.codecatjunior.com/courses/${course.slug}`,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: "https://www.codecatjunior.com",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Courses",
+            item: "https://www.codecatjunior.com/courses",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: course.title,
+            item: `https://www.codecatjunior.com/courses/${course.slug}`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="light-marketing min-h-screen flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseSchema) }}
+      />
       <SiteHeader />
 
       <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">

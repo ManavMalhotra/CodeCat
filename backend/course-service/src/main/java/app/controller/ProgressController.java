@@ -71,7 +71,12 @@ public class ProgressController {
                                               @RequestParam(defaultValue = "0") int totalLessons) {
         try {
             List<Progress> progressList = progressService.getProgressByCourse(studentId, courseId);
-            long completedCount = progressList.stream().filter(Progress::isCompleted).count();
+            List<String> completedLessonIds = progressList.stream()
+                    .filter(Progress::isCompleted)
+                    .map(Progress::getLessonId)
+                    .distinct()
+                    .toList();
+            long completedCount = completedLessonIds.size();
             
             double percentage = totalLessons > 0 ? (completedCount * 100.0) / totalLessons : 0;
             percentage = Math.round(percentage * 100.0) / 100.0;
@@ -81,6 +86,7 @@ public class ProgressController {
                     "courseId", courseId,
                     "totalLessons", totalLessons,
                     "completedLessons", completedCount,
+                    "completedLessonIds", completedLessonIds,
                     "progressPercentage", percentage
             ));
         } catch (Exception e) {

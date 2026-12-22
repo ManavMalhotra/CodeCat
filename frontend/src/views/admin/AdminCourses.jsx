@@ -215,24 +215,24 @@ export default function AdminCourses() {
         <div className="space-y-6">
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Courses</p>
-              <h3 className="text-3xl font-bold text-brand-400">{courses.length}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Courses</p>
+              <h3 className="text-3xl font-bold text-brand-700">{courses.length}</h3>
               <p className="text-slate-500 text-xs mt-2">Active courses</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Students</p>
-              <h3 className="text-3xl font-bold text-emerald-400">{totalStudents}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Students</p>
+              <h3 className="text-3xl font-bold text-emerald-700">{totalStudents}</h3>
               <p className="text-slate-500 text-xs mt-2">Enrolled across all courses</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Avg Students/Course</p>
-              <h3 className="text-3xl font-bold text-violet-400">{avgStudentsPerCourse}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Avg Students/Course</p>
+              <h3 className="text-3xl font-bold text-brand-700">{avgStudentsPerCourse}</h3>
               <p className="text-slate-500 text-xs mt-2">Average enrollment</p>
             </div>
-            <div className="glass-card p-6 rounded-xl border border-surface-border">
-              <p className="text-slate-400 text-sm mb-2">Total Teachers</p>
-              <h3 className="text-3xl font-bold text-amber-400">{totalTeachers}</h3>
+            <div className="glass-card p-6 rounded-xl border border-light-border">
+              <p className="text-light-text-secondary text-sm mb-2">Total Teachers</p>
+              <h3 className="text-3xl font-bold text-amber-700">{totalTeachers}</h3>
               <p className="text-slate-500 text-xs mt-2">Instructors on platform</p>
             </div>
           </div>
@@ -244,35 +244,35 @@ export default function AdminCourses() {
             </div>
           ) : courses.length === 0 ? (
             <EmptyState
-              icon={<Notebook className="w-12 h-12 text-slate-400" />}
+              icon={<Notebook className="w-12 h-12 text-light-text-secondary" />}
               title="No courses yet"
               description="Add your first course to get started"
               action={<button onClick={() => handleOpenModal()} className="btn-primary">Create Course</button>}
             />
           ) : (
-            <div className="glass-card overflow-hidden border border-surface-border">
+            <div className="glass-card overflow-hidden border border-light-border">
               <div className="mt-6 grid grid-cols-2 md:grid-cols-6 gap-4">
                 <button
                   onClick={() => setSelectedCategory(null)}
-                  className={`p-4 rounded-lg text-left ${selectedCategory === null ? 'ring-2 ring-emerald-400 bg-surface-hover/30' : 'bg-surface/20'}`}
+                  className={`p-4 rounded-lg text-left ${selectedCategory === null ? 'ring-2 ring-emerald-400 bg-light-hover/30' : 'bg-light-bg/20'}`}
                 >
-                  <p className="text-xs text-slate-400 uppercase">All</p>
+                  <p className="text-xs text-light-text-secondary uppercase">All</p>
                   <h4 className="text-lg font-semibold mt-1">{courses.length} courses</h4>
                 </button>
                 {Object.keys(categories).map(cat => (
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`p-4 rounded-lg text-left ${selectedCategory === cat ? 'ring-2 ring-emerald-400 bg-surface-hover/30' : 'bg-surface/20'}`}
+                    className={`p-4 rounded-lg text-left ${selectedCategory === cat ? 'ring-2 ring-emerald-400 bg-light-hover/30' : 'bg-light-bg/20'}`}
                   >
-                    <p className="text-xs text-slate-400 uppercase">{cat}</p>
+                    <p className="text-xs text-light-text-secondary uppercase">{cat}</p>
                     <h4 className="text-lg font-semibold mt-1">{categories[cat]} courses</h4>
                   </button>
                 ))}
               </div>
 
               <table className="w-full text-left">
-                <thead className="bg-surface-hover/50 text-xs uppercase text-slate-400 font-semibold">
+                <thead className="bg-light-hover/50 text-xs uppercase text-light-text-secondary font-semibold">
                   <tr>
                     <th className="px-6 py-4">Course Title</th>
                     <th className="px-6 py-4">Category</th>
@@ -284,48 +284,48 @@ export default function AdminCourses() {
                     <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-border">
+                <tbody className="divide-y divide-light-border">
                   {courses.filter(c => !selectedCategory || (c.category || 'general') === selectedCategory).map((course) => (
-                    <tr key={course.id} className="hover:bg-surface-hover/30 transition-all group">
-                      <td className="px-6 py-5 font-medium text-white">{course.title}</td>
+                    <tr key={course.id} className="hover:bg-light-hover transition-all group">
+                      <td className="px-6 py-5 font-medium text-light-text">{course.title}</td>
                       <td className="px-6 py-5"><Badge variant="info">{course.category || "General"}</Badge></td>
-                      <td className="px-6 py-5 text-emerald-400 font-semibold">₹{(course.price || 0).toFixed(2)}</td>
+                      <td className="px-6 py-5 text-emerald-700 font-semibold">₹{(course.price || 0).toFixed(2)}</td>
                       <td className="px-6 py-5 text-center">
                         <button onClick={() => openCourseDetails(course)}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 text-sm font-bold">
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-50 text-amber-700 text-sm font-bold">
                           {course.teacherCount}
                         </button>
                       </td>
                       <td className="px-6 py-5 text-center">
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 text-sm font-bold">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 text-blue-700 text-sm font-bold">
                           {course.studentCount}
                         </span>
                       </td>
                       <td className="px-6 py-5">
                         <button onClick={() => handleTogglePublish(course.id, course.isPublished)}
-                          className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${course.isPublished ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-500/20 text-slate-400'}`}>
+                          className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-light-hover text-light-text-secondary'}`}>
                           {course.isPublished ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td className="px-6 py-5 text-slate-300">{course.maxStudents}</td>
+                      <td className="px-6 py-5 text-light-text-secondary">{course.maxStudents}</td>
                       <td className="px-6 py-5 text-right flex items-center justify-end gap-2">
                         <button onClick={() => handleOpenModal(course)}
-                          className="px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-semibold hover:bg-blue-500 hover:text-white transition-all">
+                          className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-500 hover:text-white transition-all">
                           Edit
                         </button>
                         {/* Replace this button */}
                         <button
                           onClick={() => router.push(`/admin/content/${course.id}`)}
-                          className="px-3 py-1.5 rounded-lg bg-violet-500/10 text-violet-400 text-xs font-semibold hover:bg-violet-500 hover:text-white transition-all flex items-center gap-1.5">
+                          className="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-violet-500 hover:text-white transition-all flex items-center gap-1.5">
                           <Notebook className="w-4 h-4" />
                           Manage Content
                         </button>
                         <button onClick={() => handleDelete(course.id)} disabled={deletingId === course.id}
-                          className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-semibold hover:bg-red-500 hover:text-white transition-all disabled:opacity-50">
+                          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-500 hover:text-white transition-all disabled:opacity-50">
                           {deletingId === course.id ? "..." : "Delete"}
                         </button>
                         <button onClick={() => openCourseDetails(course)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-semibold hover:bg-emerald-500 hover:text-white transition-all">
+                          className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-500 hover:text-white transition-all">
                           Details
                         </button>
                       </td>
@@ -348,19 +348,19 @@ export default function AdminCourses() {
           <div className="max-h-[65vh] overflow-y-auto pr-2">
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Course Title</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Course Title</label>
                 <input type="text" value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="e.g., React Advanced Concepts" className="input-field w-full" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Description</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Description</label>
                 <textarea value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="Describe the course content..." rows={4} className="input-field w-full resize-none" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Assign Primary Instructor</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Assign Primary Instructor</label>
                 <select value={form.teacherId}
                   onChange={(e) => setForm({ ...form, teacherId: e.target.value })}
                   className="input-field w-full cursor-pointer">
@@ -374,7 +374,7 @@ export default function AdminCourses() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Category</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Category</label>
                   <select value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     className="input-field w-full cursor-pointer">
@@ -386,7 +386,7 @@ export default function AdminCourses() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Price (₹)</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Price (₹)</label>
                   <input type="text" inputMode="decimal" value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^0-9.]/g, '') })}
                     placeholder="0.00" className="input-field w-full" />
@@ -394,7 +394,7 @@ export default function AdminCourses() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Level</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Level</label>
                   <select value={form.level}
                     onChange={(e) => setForm({ ...form, level: e.target.value })}
                     className="input-field w-full cursor-pointer">
@@ -404,7 +404,7 @@ export default function AdminCourses() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Duration (Hours)</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Duration (Hours)</label>
                   <input type="number" value={form.duration}
                     onChange={(e) => setForm({ ...form, duration: parseInt(e.target.value) || 0 })}
                     placeholder="0" min="0" className="input-field w-full" />
@@ -412,13 +412,13 @@ export default function AdminCourses() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Total Classes</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Total Classes</label>
                   <input type="number" value={form.totalClasses}
                     onChange={(e) => setForm({ ...form, totalClasses: parseInt(e.target.value) || 0 })}
                     placeholder="0" min="0" className="input-field w-full" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Max Students</label>
+                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Max Students</label>
                   <input type="number" value={form.maxStudents}
                     onChange={(e) => {
                       let v = parseInt(e.target.value) || 0;
@@ -429,7 +429,7 @@ export default function AdminCourses() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Course Modules</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Course Modules</label>
                 <textarea value={form.modules}
                   onChange={(e) => setForm({ ...form, modules: e.target.value })}
                   placeholder="e.g., Introduction, Variables, Functions..."
@@ -461,7 +461,7 @@ export default function AdminCourses() {
                   detailsTeachers.map((t, idx) => (
                     <li key={t?.uid || t?.id || idx}>{t?.displayName || t?.name || t?.email || 'Unknown'}</li>
                   ))
-                ) : <li className="text-slate-400">No teachers assigned</li>}
+                ) : <li className="text-light-text-secondary">No teachers assigned</li>}
               </ul>
             </div>
             <div>
@@ -471,7 +471,7 @@ export default function AdminCourses() {
                   {courseStudents.map(s => (
                     <li key={s.id || s.userId}>
                       {s.user?.displayName || s.user?.name || s.userId}
-                      {s.user && <span className="text-xs text-slate-400 ml-2">({s.user.email})</span>}
+                      {s.user && <span className="text-xs text-light-text-secondary ml-2">({s.user.email})</span>}
                     </li>
                   ))}
                 </ul>

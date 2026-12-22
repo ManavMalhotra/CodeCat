@@ -73,7 +73,7 @@ export default function AdminDashboard() {
 
       {/* Quick Actions */}
       <div className="mb-8">
-        <h2 className="text-xl font-display font-bold text-white mb-4">Quick Actions</h2>
+        <h2 className="text-xl font-display font-bold text-light-text mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <QuickLinkCard
             title="Manage Users"
@@ -125,18 +125,18 @@ export default function AdminDashboard() {
 
 function QuickLinkCard({ title, description, icon, link, color }) {
   const colorClasses = {
-    blue: "bg-brand-500/15 text-brand-400 hover:text-brand-300",
-    purple: "bg-violet-500/15 text-violet-400 hover:text-violet-300",
-    amber: "bg-amber-500/15 text-amber-400 hover:text-amber-300",
-    emerald: "bg-emerald-500/15 text-emerald-400 hover:text-emerald-300",
-    pink: "bg-pink-500/15 text-pink-400 hover:text-pink-300",
-    cyan: "bg-cyan-500/15 text-cyan-400 hover:text-cyan-300",
+    blue: "bg-brand-50 text-brand-700",
+    purple: "bg-violet-50 text-violet-700",
+    amber: "bg-amber-50 text-amber-700",
+    emerald: "bg-emerald-50 text-emerald-700",
+    pink: "bg-pink-50 text-pink-700",
+    cyan: "bg-cyan-50 text-cyan-700",
   };
 
   return (
     <Link
       href={link}
-      className="glass-card p-6 rounded-2xl hover:border-surface-border/50 transition-all duration-300 group flex flex-col justify-between h-full"
+      className="glass-card p-6 rounded-2xl hover:border-light-border-strong hover:shadow-soft transition-all duration-300 group flex flex-col justify-between h-full"
     >
       <div className="flex items-start justify-between mb-4">
         <div
@@ -145,7 +145,7 @@ function QuickLinkCard({ title, description, icon, link, color }) {
           {icon}
         </div>
         <svg
-          className="w-5 h-5 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all"
+          className="w-5 h-5 text-light-text-secondary group-hover:text-light-text group-hover:translate-x-1 transition-all"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -159,10 +159,10 @@ function QuickLinkCard({ title, description, icon, link, color }) {
         </svg>
       </div>
       <div>
-        <h3 className="text-lg font-display font-bold text-white mb-2 group-hover:text-brand-300 transition-colors">
+        <h3 className="text-lg font-display font-bold text-light-text mb-2 group-hover:text-brand-700 transition-colors">
           {title}
         </h3>
-        <p className="text-slate-400 text-sm">{description}</p>
+        <p className="text-light-text-secondary text-sm">{description}</p>
       </div>
     </Link>
   );

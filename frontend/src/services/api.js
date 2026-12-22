@@ -226,7 +226,7 @@ export const createTeacherRaw = (teacherData) =>
 // ─────────────────────────────────────────────
 // 📊 ANALYTICS APIs
 // ─────────────────────────────────────────────
-export const getAnalytics = () => api.get("/api/analytics");
+export const getAnalytics = () => api.get("/api/admin/analytics");
 
 // ─────────────────────────────────────────────
 // 💳 PAYMENTS APIs

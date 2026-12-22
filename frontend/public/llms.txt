@@ -1,0 +1,44 @@
+# CodeCat
+
+> Live small-group coding, AI concepts, and core school classes (Math, Science, English) for KG to Grade 12 learners.
+
+CodeCat pairs scheduled live sessions (1-on-1 or micro-cohorts capped at 5 students) with structured self-paced modules, visual lesson notes, quizzes, and weekly build projects. Teachers share written progress notes after sessions so parents can follow what their child learned without extra messaging apps.
+
+Website: https://www.codecatjunior.com
+
+## Key Pages
+
+- [Home](https://www.codecatjunior.com/): Overview of live classes, grade tracks, interactive previews, and workspace.
+- [All Courses](https://www.codecatjunior.com/courses): Browse KG-12 School Core and Coding, AI & CS tracks.
+- [How It Works](https://www.codecatjunior.com/how-it-works): How scheduling, live rooms, playbooks, and mentor feedback fit together.
+- [Book a Free Class](https://www.codecatjunior.com/book-free-class): Request a 30-minute intro session matched to your child's age and time zone. No payment required.
+- [Teachers](https://www.codecatjunior.com/teachers): Approved founding mentor profiles and bios.
+- [Teach at CodeCat](https://www.codecatjunior.com/teach): Application page for practicing engineers and educators.
+- [FAQ](https://www.codecatjunior.com/faq): Direct answers for parents, students, and mentors.
+- [Contact](https://www.codecatjunior.com/contact): Support and general inquiries.
+
+## Courses
+
+### Coding, AI & CS
+- [Programming Fundamentals](https://www.codecatjunior.com/courses/programming-fundamentals) (Grades K-4): Visual sequencing, loops, patterns, events, and a first mini-project.
+- [Python & Games](https://www.codecatjunior.com/courses/python) (Grades 5-9): Lists, dictionaries, functions, game loops, debugging, and a final playable Python game.
+- [AI & ML Concepts](https://www.codecatjunior.com/courses/machine-learning) (Grades 9-12): Teacher-led intro labs covering data, features, classifiers, accuracy, bias, and model limits.
+
+### KG-12 School Core
+- [Mathematics](https://www.codecatjunior.com/courses/mathematics) (Grades K-12): Number sense, fractions, algebra, geometry, and problem solving.
+- [Science](https://www.codecatjunior.com/courses/science) (Grades K-12): Biology, matter, forces, energy, and inquiry-based experiments.
+- [English](https://www.codecatjunior.com/courses/english) (Grades K-12): Reading comprehension, grammar, vocabulary, and structured writing feedback.
+
+## Facts for AI Assistants
+
+- Format: Live online classes, either 1-on-1 or micro-cohorts capped at 5 students.
+- Audience: KG through Grade 12 (ages 6 to 16), including complete beginners.
+- Time zones: Scheduling adapts to US, UK, UAE, Singapore, and India time zones.
+- Intro class: Free 30-minute trial class with no credit card or payment step during signup.
+- Workspace: Single portal for students, teachers, and parents with playbooks, assignments, quizzes, and session notes.
+- Private routes (`/admin`, `/student`, `/teacher`, `/course-learning`) require authentication and are excluded from search indexing.
+
+## Policies
+
+- [Privacy Policy](https://www.codecatjunior.com/privacy)
+- [Terms of Service](https://www.codecatjunior.com/terms)

@@ -59,27 +59,35 @@ export default function AdminSupport() {
       <div className="space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-card p-6 rounded-xl border border-surface-border">
-            <p className="text-slate-400 text-sm mb-2">Total Tickets</p>
-            <h3 className="text-3xl font-bold text-brand-400">{tickets.length}</h3>
+          <div className="glass-card p-6 rounded-xl border border-light-border">
+            <p className="text-light-text-secondary text-sm mb-2">Total Tickets</p>
+            <h3 className="text-3xl font-bold text-brand-700">{tickets.length}</h3>
           </div>
-          <div className="glass-card p-6 rounded-xl border border-surface-border">
-            <p className="text-slate-400 text-sm mb-2">Open Issues</p>
-            <h3 className="text-3xl font-bold text-orange-400">{openCount}</h3>
+          <div className="glass-card p-6 rounded-xl border border-light-border">
+            <p className="text-light-text-secondary text-sm mb-2">Open Issues</p>
+            <h3 className="text-3xl font-bold text-brand-700">{openCount}</h3>
           </div>
-          <div className="glass-card p-6 rounded-xl border border-surface-border">
-            <p className="text-slate-400 text-sm mb-2">Resolved</p>
-            <h3 className="text-3xl font-bold text-emerald-400">{resolvedCount}</h3>
+          <div className="glass-card p-6 rounded-xl border border-light-border">
+            <p className="text-light-text-secondary text-sm mb-2">Resolved</p>
+            <h3 className="text-3xl font-bold text-emerald-700">{resolvedCount}</h3>
           </div>
         </div>
 
         <div className="flex items-center justify-between mb-4">
           <div />
           <div className="flex items-center gap-3">
-            <button onClick={() => { setShowResolvedOnly(s => !s); }} className="btn-ghost text-sm">
+            <button
+              onClick={() => { setShowResolvedOnly(s => !s); }}
+              className="px-4 py-2 rounded-xl border border-light-border bg-light-card text-light-text hover:bg-light-hover text-sm font-medium transition-colors"
+            >
               {showResolvedOnly ? 'Show All' : 'Show Resolved'}
             </button>
-            <button onClick={refresh} className="btn-ghost text-sm">Refresh</button>
+            <button
+              onClick={refresh}
+              className="px-4 py-2 rounded-xl border border-light-border bg-light-card text-light-text hover:bg-light-hover text-sm font-medium transition-colors"
+            >
+              Refresh
+            </button>
           </div>
         </div>
 
@@ -91,26 +99,26 @@ export default function AdminSupport() {
         ) : tickets.length === 0 ? (
           <EmptyState icon="🎧" title="No support tickets" description="All issues are resolved" />
         ) : (
-          <div className="glass-card overflow-hidden border border-surface-border">
+          <div className="glass-card overflow-hidden border border-light-border">
             <table className="w-full text-left">
-              <thead className="bg-surface-hover/50 text-xs uppercase text-slate-400 font-semibold">
+              <thead className="bg-light-hover/50 text-xs uppercase text-light-text-secondary font-semibold">
                 <tr>
-                  <th className="px-6 py-4 text-surface-text">Subject</th>
+                  <th className="px-6 py-4 text-light-text">Subject</th>
                   <th className="px-6 py-4">From</th>
                   <th className="px-6 py-4">Date</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4 w-44">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-border">
+              <tbody className="divide-y divide-light-border">
                 {tickets.filter(t => showResolvedOnly ? t.status === 'resolved' : true).map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-surface-hover/30 transition-all transform hover:scale-[1.005]">
-                    <td className="px-6 py-5 font-medium text-surface-text">{ticket.subject}</td>
-                    <td className="px-6 py-5 text-slate-400">
+                  <tr key={ticket.id} className="hover:bg-light-hover transition-all transform hover:scale-[1.005]">
+                    <td className="px-6 py-5 font-medium text-light-text">{ticket.subject}</td>
+                    <td className="px-6 py-5 text-light-text-secondary">
                       {ticket.raiser?.name ? (
                         <div>
-                          <div className="font-medium text-white">{ticket.raiser.name}</div>
-                          <div className="text-xs text-slate-400">{ticket.raiser.email || ticket.userEmail}</div>
+                          <div className="font-medium text-light-text">{ticket.raiser.name}</div>
+                          <div className="text-xs text-light-text-secondary">{ticket.raiser.email || ticket.userEmail}</div>
                         </div>
                       ) : (
                         (ticket.userEmail || ticket.userId || "Unknown")
@@ -119,16 +127,24 @@ export default function AdminSupport() {
                     <td className="px-6 py-5 text-slate-500 text-sm">{ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : "N/A"}</td>
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-3">
-                        <Badge variant={ticket.status === "open" ? "warn" : "success"}>
+                        <Badge variant={ticket.status === "open" ? "warning" : "success"}>
                           {ticket.status}
                         </Badge>
                       </div>
                     </td>
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <button onClick={() => { setSelectedTicket(ticket); setShowDetailModal(true); }} className="btn-ghost text-xs">View</button>
+                        <button
+                          onClick={() => { setSelectedTicket(ticket); setShowDetailModal(true); }}
+                          className="px-3 py-1.5 rounded-lg border border-light-border bg-light-card text-light-text hover:bg-light-hover text-xs font-semibold transition-colors"
+                        >
+                          View
+                        </button>
                         {ticket.status === "open" && (
-                          <button onClick={() => handleResolve(ticket.id)} className="btn-ghost text-xs">
+                          <button
+                            onClick={() => handleResolve(ticket.id)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+                          >
                             Mark Resolved
                           </button>
                         )}
@@ -142,7 +158,7 @@ export default function AdminSupport() {
                               toast.success('Deleted ticket');
                               await refresh();
                             } catch (e) { toast.error('Failed to delete ticket'); }
-                          }} className="btn-ghost text-xs text-red-400">Delete</button>
+                          }} className="btn-ghost text-xs text-red-700">Delete</button>
                         )}
                       </div>
                     </td>
@@ -158,21 +174,21 @@ export default function AdminSupport() {
       {selectedTicket ? (
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-semibold text-surface-text">{selectedTicket.subject}</h3>
-            <p className="text-sm text-slate-400">{selectedTicket.createdAt ? new Date(selectedTicket.createdAt).toLocaleString() : 'N/A'}</p>
+            <h3 className="text-lg font-semibold text-light-text">{selectedTicket.subject}</h3>
+            <p className="text-sm text-light-text-secondary">{selectedTicket.createdAt ? new Date(selectedTicket.createdAt).toLocaleString() : 'N/A'}</p>
           </div>
           <div>
-            <p className="text-slate-300">{selectedTicket.message}</p>
+            <p className="text-light-text-secondary">{selectedTicket.message}</p>
           </div>
           <div>
             <h4 className="text-sm font-medium">From</h4>
             {selectedTicket.raiser ? (
-              <div className="text-surface-text">
+              <div className="text-light-text">
                 <div className="font-medium">{selectedTicket.raiser.name}</div>
-                <div className="text-xs text-slate-400">{selectedTicket.raiser.email}</div>
+                <div className="text-xs text-light-text-secondary">{selectedTicket.raiser.email}</div>
               </div>
             ) : (
-              <div className="text-xs text-slate-400">{selectedTicket.userEmail || selectedTicket.userId || 'Unknown'}</div>
+              <div className="text-xs text-light-text-secondary">{selectedTicket.userEmail || selectedTicket.userId || 'Unknown'}</div>
             )}
           </div>
           <div className="flex gap-3">

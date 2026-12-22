@@ -11,13 +11,13 @@ import PropTypes from "prop-types";
  */
 function Badge({ children, variant = "default", className = "" }) {
   const variantStyles = {
-    default: "bg-slate-500/20 text-slate-300",
+    default: "bg-light-hover text-slate-300",
     success: "bg-green-500/20 text-green-300",
-    warning: "bg-yellow-500/20 text-yellow-300",
-    danger: "bg-red-500/20 text-red-300",
-    info: "bg-blue-500/20 text-blue-300",
+    warning: "bg-yellow-500/20 text-amber-700",
+    danger: "bg-red-50 text-red-700",
+    info: "bg-blue-50 text-blue-700",
     purple: "bg-purple-500/20 text-purple-300",
-    brand: "bg-brand-500/20 text-brand-300",
+    brand: "bg-brand-500/20 text-brand-700",
   };
 
   return (

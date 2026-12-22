@@ -51,11 +51,11 @@ export default function AdminSettings() {
   return (
     <Layout title="Platform Settings" subtitle="Manage system-wide configuration">
       <div className="max-w-2xl">
-        <div className="glass-card p-8 rounded-xl border border-surface-border">
+        <div className="glass-card p-8 rounded-xl border border-light-border">
           <form onSubmit={handleSave} className="space-y-6">
             {/* Platform Name */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Platform Name</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Platform Name</label>
               <input
                 type="text"
                 name="platformName"
@@ -68,7 +68,7 @@ export default function AdminSettings() {
 
             {/* Support Email */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Support Email</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Support Email</label>
               <input
                 type="email"
                 name="supportEmail"
@@ -81,7 +81,7 @@ export default function AdminSettings() {
 
             {/* Max Course Price */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Max Course Price ($)</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Max Course Price ($)</label>
               <input
                 type="number"
                 name="maxCoursePrice"
@@ -94,7 +94,7 @@ export default function AdminSettings() {
 
             {/* Platform Fee */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Platform Fee (%)</label>
+              <label className="block text-sm font-medium text-light-text-secondary mb-2">Platform Fee (%)</label>
               <input
                 type="number"
                 name="platformFee"
@@ -108,7 +108,7 @@ export default function AdminSettings() {
             </div>
 
             {/* Maintenance Mode */}
-            <div className="flex items-center gap-3 p-4 rounded-lg bg-surface-hover border border-surface-border transition-all transform hover:scale-[1.005]">
+            <div className="flex items-center gap-3 p-4 rounded-lg bg-light-hover border border-light-border transition-all transform hover:scale-[1.005]">
               <input
                 type="checkbox"
                 name="maintenanceMode"
@@ -118,7 +118,7 @@ export default function AdminSettings() {
                 className="w-4 h-4 cursor-pointer"
               />
               <label htmlFor="maintenance" className="flex-1 cursor-pointer">
-                <div className="text-sm font-medium text-slate-300">Maintenance Mode</div>
+                <div className="text-sm font-medium text-light-text-secondary">Maintenance Mode</div>
                 <p className="text-xs text-slate-500">Disable platform access for all users during maintenance</p>
               </label>
             </div>
@@ -134,10 +134,10 @@ export default function AdminSettings() {
 
           {/* Change Password */}
           <div className="mt-8">
-            <h3 className="text-lg font-display font-bold text-surface-text mb-3">Change Admin Password</h3>
+            <h3 className="text-lg font-display font-bold text-light-text mb-3">Change Admin Password</h3>
             <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Current Password</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Current Password</label>
                 <input
                   type="password"
                   name="currentPassword"
@@ -148,7 +148,7 @@ export default function AdminSettings() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">New Password</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">New Password</label>
                 <input
                   type="password"
                   name="newPassword"
@@ -159,7 +159,7 @@ export default function AdminSettings() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Confirm New Password</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Confirm New Password</label>
                 <input
                   type="password"
                   name="confirmPassword"
@@ -177,24 +177,24 @@ export default function AdminSettings() {
           </div>
 
           {/* Info Section */}
-          <div className="mt-8 pt-8 border-t border-surface-border">
-            <h3 className="text-lg font-display font-bold text-surface-text mb-4">System Information</h3>
+          <div className="mt-8 pt-8 border-t border-light-border">
+            <h3 className="text-lg font-display font-bold text-light-text mb-4">System Information</h3>
             <div className="grid grid-cols-2 gap-6 text-sm">
               <div>
-                <p className="text-slate-400 mb-1">Platform Version</p>
-                <p className="text-surface-text font-semibold">1.0.0</p>
+                <p className="text-light-text-secondary mb-1">Platform Version</p>
+                <p className="text-light-text font-semibold">1.0.0</p>
               </div>
               <div>
-                <p className="text-slate-400 mb-1">Last Updated</p>
-                <p className="text-surface-text font-semibold">April 9, 2026</p>
+                <p className="text-light-text-secondary mb-1">Last Updated</p>
+                <p className="text-light-text font-semibold">April 9, 2026</p>
               </div>
               <div>
-                <p className="text-slate-400 mb-1">Active Users</p>
-                <p className="text-surface-text font-semibold">1,234</p>
+                <p className="text-light-text-secondary mb-1">Active Users</p>
+                <p className="text-light-text font-semibold">1,234</p>
               </div>
               <div>
-                <p className="text-slate-400 mb-1">Uptime</p>
-                <p className="text-emerald-400 font-semibold">99.95%</p>
+                <p className="text-light-text-secondary mb-1">Uptime</p>
+                <p className="text-emerald-700 font-semibold">99.95%</p>
               </div>
             </div>
           </div>

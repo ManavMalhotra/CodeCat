@@ -46,7 +46,7 @@ const AI_SCENARIOS = [
   {
     id: "cloudy",
     label: "Cloudy + 12°C",
-    note: "Cool overcast weather splits confidence evenly—real models weigh multiple cues together.",
+    note: "Cool overcast weather splits confidence evenly because real models weigh multiple cues together.",
     bars: [
       { name: "Outdoor Game", pct: 24, tone: "bg-[#163029]" },
       { name: "Indoor Build", pct: 46, tone: "bg-[#c2410c]" },
@@ -56,7 +56,7 @@ const AI_SCENARIOS = [
   {
     id: "windy",
     label: "Windy + 5°C",
-    note: "Low temperature spikes jacket priority—students inspect why thresholds shift outputs.",
+    note: "Low temperature spikes jacket priority, helping students see how thresholds shift outputs.",
     bars: [
       { name: "Outdoor Game", pct: 8, tone: "bg-[#163029]" },
       { name: "Indoor Build", pct: 34, tone: "bg-[#c2410c]" },

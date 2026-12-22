@@ -7,6 +7,7 @@ import com.google.firebase.cloud.FirestoreClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -23,10 +24,13 @@ public class CourseService {
     @Autowired
     private RestTemplate restTemplate;
 
+    @Value("${services.gateway.url:http://localhost:8080}")
+    private String gatewayUrl;
+
     // ==================== ROLE CHECK ====================
     public boolean isTeacher(String uid, String token) {
         try {
-            String url = "http://api-gateway:8080/api/me";
+            String url = gatewayUrl + "/api/me";
             logger.info("Checking teacher role for UID: {}", uid);
 
             HttpHeaders headers = new HttpHeaders();

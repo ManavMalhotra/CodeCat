@@ -8,6 +8,7 @@ import com.google.firebase.cloud.FirestoreClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -33,13 +34,16 @@ public class EnrollmentService {
     @Autowired
     private CourseService courseService;
 
+    @Value("${services.gateway.url:http://localhost:8080}")
+    private String gatewayUrl;
+
     // ==================== ENROLL STUDENT ====================
     public Enrollment enroll(Enrollment enrollment, String token) throws Exception {
 
         Firestore db = FirestoreClient.getFirestore();
 
         // 🔥 1. Validate User via USER-SERVICE (via GATEWAY)
-        String userUrl = "http://api-gateway:8080/api/me";
+        String userUrl = gatewayUrl + "/api/me";
         logger.info("Validating user for enrollment via: {}", userUrl);
 
         HttpHeaders headers = new HttpHeaders();

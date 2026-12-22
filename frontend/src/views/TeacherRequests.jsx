@@ -115,8 +115,8 @@ export default function TeacherRequests() {
               <div key={req.id} className="glass-card p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">{req.name}</h3>
-                    <p className="text-slate-400 text-sm">{req.email}</p>
+                    <h3 className="text-lg font-semibold text-light-text">{req.name}</h3>
+                    <p className="text-light-text-secondary text-sm">{req.email}</p>
                   </div>
                   <Badge color="yellow">Pending</Badge>
                 </div>
@@ -124,7 +124,7 @@ export default function TeacherRequests() {
                 {req.phone && <p className="text-sm mb-2"><strong>Phone:</strong> {req.phone}</p>}
                 {req.skills && <p className="text-sm mb-2"><strong>Skills:</strong> {req.skills}</p>}
                 {req.experience && <p className="text-sm mb-2"><strong>Experience:</strong> {req.experience}</p>}
-                {req.bio && <p className="text-sm text-slate-400 italic">"{req.bio}"</p>}
+                {req.bio && <p className="text-sm text-light-text-secondary italic">"{req.bio}"</p>}
 
                 <div className="flex gap-3 mt-6">
                   <button
@@ -151,13 +151,13 @@ export default function TeacherRequests() {
       {/* ✅ Password Modal */}
       {showApprovalModal && selectedRequest && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-surface-dark rounded-2xl p-8 w-full max-w-md border border-surface-border">
-            <h2 className="text-2xl font-bold text-white mb-2">Create Teacher Account</h2>
-            <p className="text-slate-400 mb-6">Set a password for {selectedRequest.name}</p>
+          <div className="bg-surface-dark rounded-2xl p-8 w-full max-w-md border border-light-border">
+            <h2 className="text-2xl font-bold text-light-text mb-2">Create Teacher Account</h2>
+            <p className="text-light-text-secondary mb-6">Set a password for {selectedRequest.name}</p>
 
             <form onSubmit={handleApprovalSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Email</label>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">Email</label>
                 <input
                   type="email"
                   value={selectedRequest.email}
@@ -168,13 +168,13 @@ export default function TeacherRequests() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-slate-300">
-                    Password <span className="text-red-400">*</span>
+                  <label className="block text-sm font-medium text-light-text-secondary">
+                    Password <span className="text-red-700">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={generatePassword}
-                    className="text-xs text-brand-400 hover:text-brand-300"
+                    className="text-xs text-brand-700 hover:text-brand-700"
                   >
                     🔄 Generate
                   </button>
@@ -200,8 +200,8 @@ export default function TeacherRequests() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Confirm Password <span className="text-red-400">*</span>
+                <label className="block text-sm font-medium text-light-text-secondary mb-2">
+                  Confirm Password <span className="text-red-700">*</span>
                 </label>
                 <input
                   type="password"

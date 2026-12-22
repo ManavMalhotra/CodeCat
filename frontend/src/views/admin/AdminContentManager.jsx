@@ -211,12 +211,12 @@ const AdminContentManager = () => {
 
   return (
     <Layout title={course?.title || "Content Manager"} subtitle="Manage Curriculum, Assignments & Live Classes">
-      <div className="flex gap-4 mb-8 border-b border-surface-border">
+      <div className="flex gap-4 mb-8 border-b border-light-border">
         {["curriculum", "assignments", "classes"].map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-6 py-3 capitalize font-medium transition-all ${activeTab === tab ? 'text-brand-400 border-b-2 border-brand-400' : 'text-slate-400'}`}
+            className={`px-6 py-3 capitalize font-medium transition-all ${activeTab === tab ? 'text-brand-700 border-b-2 border-brand-400' : 'text-light-text-secondary'}`}
           >
             {tab}
           </button>
@@ -227,18 +227,18 @@ const AdminContentManager = () => {
         <div className="grid grid-cols-12 gap-6">
           <div className="col-span-4 space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-surface-text">Course Modules</h3>
+              <h3 className="text-lg font-bold text-light-text">Course Modules</h3>
               <button onClick={() => setShowModuleModal(true)} className="btn-primary py-1 px-3 text-xs">+ Module</button>
             </div>
             <div className="space-y-2">
               {modules.map((m, idx) => (
-                <div key={m.id} onClick={() => handleSelectModule(m)} className={`p-4 rounded-xl cursor-pointer border transition-all group ${selectedModule?.id === m.id ? "bg-brand-500/10 border-brand-500" : "bg-surface-card border-surface-border"}`}>
+                <div key={m.id} onClick={() => handleSelectModule(m)} className={`p-4 rounded-xl cursor-pointer border transition-all group ${selectedModule?.id === m.id ? "bg-brand-500/10 border-brand-500" : "bg-light-card border-light-border"}`}>
                   <div className="flex justify-between items-center transform hover:scale-[1.01] transition-transform">
-                    <span className="text-white font-medium">{m.title}</span>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400">
-                      <button onClick={(e) => { e.stopPropagation(); handleReorder('module', idx, 'up') }} className="p-1 hover:text-brand-400">▲</button>
-                      <button onClick={(e) => { e.stopPropagation(); handleReorder('module', idx, 'down') }} className="p-1 hover:text-brand-400">▼</button>
-                      <button onClick={(e) => { e.stopPropagation(); handleDeleteModule(m.id) }} className="p-1 text-red-400 hover:text-red-300">×</button>
+                    <span className="text-light-text font-medium">{m.title}</span>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-light-text-secondary">
+                      <button onClick={(e) => { e.stopPropagation(); handleReorder('module', idx, 'up') }} className="p-1 hover:text-brand-700">▲</button>
+                      <button onClick={(e) => { e.stopPropagation(); handleReorder('module', idx, 'down') }} className="p-1 hover:text-brand-700">▼</button>
+                      <button onClick={(e) => { e.stopPropagation(); handleDeleteModule(m.id) }} className="p-1 text-red-700 hover:text-red-700">×</button>
                     </div>
                   </div>
                 </div>
@@ -246,13 +246,13 @@ const AdminContentManager = () => {
             </div>
           </div>
 
-          <div className="col-span-8 bg-surface-card rounded-2xl p-6 border border-surface-border">
+          <div className="col-span-8 bg-light-card rounded-2xl p-6 border border-light-border">
             {selectedModule ? (
               <div className="space-y-6">
-                <div className="flex justify-between border-b border-surface-border pb-4">
-                  <h3 className="text-lg font-bold text-surface-text">Lessons in {selectedModule.title}</h3>
+                <div className="flex justify-between border-b border-light-border pb-4">
+                  <h3 className="text-lg font-bold text-light-text">Lessons in {selectedModule.title}</h3>
                 </div>
-                <form onSubmit={handleAddLesson} className="grid grid-cols-2 gap-3 bg-surface/30 p-4 rounded-xl">
+                <form onSubmit={handleAddLesson} className="grid grid-cols-2 gap-3 bg-light-bg/30 p-4 rounded-xl">
                   <input name="title" placeholder="Lesson Title" className="input-field text-sm" required />
                   <select name="type" className="input-field text-sm">
                     <option value="VIDEO">Video Lecture</option>
@@ -264,15 +264,15 @@ const AdminContentManager = () => {
                 </form>
                 <div className="space-y-2">
                   {lessons.map((l, idx) => (
-                    <div key={l.id} className="p-3 bg-surface-hover rounded-lg flex justify-between items-center border border-surface-border group">
+                    <div key={l.id} className="p-3 bg-light-hover rounded-lg flex justify-between items-center border border-light-border group">
                       <div className="flex items-center gap-3 transform hover:scale-[1.01] transition-transform">
-                        <span className="text-slate-400 text-xs">{idx + 1}</span>
-                        <span className="text-white text-sm">{l.type === 'VIDEO' ? '🎬' : '📄'} {l.title}</span>
+                        <span className="text-light-text-secondary text-xs">{idx + 1}</span>
+                        <span className="text-light-text text-sm">{l.type === 'VIDEO' ? '🎬' : '📄'} {l.title}</span>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => handleReorder('lesson', idx, 'up')} className="text-xs text-slate-500 hover:text-white">▲</button>
-                        <button onClick={() => handleReorder('lesson', idx, 'down')} className="text-xs text-slate-500 hover:text-white">▼</button>
-                        <button onClick={async () => { await deleteLesson(l.id); handleSelectModule(selectedModule); }} className="text-red-400 text-xs hover:underline">Delete</button>
+                        <button onClick={() => handleReorder('lesson', idx, 'up')} className="text-xs text-slate-500 hover:text-light-text">▲</button>
+                        <button onClick={() => handleReorder('lesson', idx, 'down')} className="text-xs text-slate-500 hover:text-light-text">▼</button>
+                        <button onClick={async () => { await deleteLesson(l.id); handleSelectModule(selectedModule); }} className="text-red-700 text-xs hover:underline">Delete</button>
                       </div>
                     </div>
                   ))}
@@ -286,18 +286,18 @@ const AdminContentManager = () => {
       {activeTab === "classes" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="glass-card p-6">
-            <h3 className="text-xl font-bold text-white mb-6">Schedule Live Session</h3>
+            <h3 className="text-xl font-bold text-light-text mb-6">Schedule Live Session</h3>
 
-            <form onSubmit={handleScheduleClass} className="space-y-4 text-surface-text">
+            <form onSubmit={handleScheduleClass} className="space-y-4 text-light-text">
               <input name="title" placeholder="Class Topic" className="input-field w-full" required />
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Start Time</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">Start Time</label>
                   <input name="startTime" type="datetime-local" className="input-field w-full" required />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Recurring</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">Recurring</label>
                   <select name="recurring" className="input-field w-full" defaultValue="none">
                     <option value="none">One Time</option>
                     <option value="daily">Daily</option>
@@ -308,17 +308,17 @@ const AdminContentManager = () => {
 
               <div id="recurringOptions" className="hidden grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">End Date</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">End Date</label>
                   <input name="endDate" type="date" className="input-field w-full" />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Occurrences</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">Occurrences</label>
                   <input name="occurrences" type="number" placeholder="e.g. 30" className="input-field w-full" min="1" />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Meeting Tool</label>
+                <label className="text-xs text-light-text-secondary block mb-1">Meeting Tool</label>
                 <select name="meetingTool" className="input-field w-full">
                   <option value="Google Meet">Google Meet</option>
                   <option value="Zoom">Zoom</option>
@@ -331,15 +331,15 @@ const AdminContentManager = () => {
             </form>
           </div>
           <div className="glass-card p-6">
-            <h3 className="text-xl font-bold text-surface-text mb-6">Scheduled Classes</h3>
+            <h3 className="text-xl font-bold text-light-text mb-6">Scheduled Classes</h3>
             <div className="space-y-3">
               {liveClasses.map(c => (
-                <div key={c.id} className="p-4 bg-surface/30 border border-surface-border rounded-xl flex justify-between items-center text-surface-text transform hover:scale-[1.01] transition-transform">
+                <div key={c.id} className="p-4 bg-light-bg/30 border border-light-border rounded-xl flex justify-between items-center text-light-text transform hover:scale-[1.01] transition-transform">
                   <div>
-                    <p className="text-white font-medium">{c.title}</p>
-                    <p className="text-xs text-slate-400">{new Date(c.startTime).toLocaleString()}</p>
+                    <p className="text-light-text font-medium">{c.title}</p>
+                    <p className="text-xs text-light-text-secondary">{new Date(c.startTime).toLocaleString()}</p>
                   </div>
-                  <button onClick={async () => { await deleteClass(c.id); fetchLiveClasses(); }} className="text-red-400 text-sm">Cancel</button>
+                  <button onClick={async () => { await deleteClass(c.id); fetchLiveClasses(); }} className="text-red-700 text-sm">Cancel</button>
                 </div>
               ))}
             </div>
@@ -350,17 +350,17 @@ const AdminContentManager = () => {
       {activeTab === "assignments" && (
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="glass-card p-6">
-            <h3 className="text-xl font-bold text-surface-text mb-6">Create New Assignment</h3>
+            <h3 className="text-xl font-bold text-light-text mb-6">Create New Assignment</h3>
             <form onSubmit={handleAddAssignment} className="space-y-4">
               <input name="title" placeholder="Assignment Title" className="input-field w-full" required />
               <textarea name="description" placeholder="Instructions for students..." rows={4} className="input-field w-full" required />
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Due Date</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">Due Date</label>
                   <input name="dueDate" type="date" className="input-field w-full" required />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Max Score</label>
+                  <label className="text-xs text-light-text-secondary block mb-1">Max Score</label>
                   <input type="number" defaultValue={100} className="input-field w-full" />
                 </div>
               </div>
@@ -428,9 +428,9 @@ function SubmissionsViewer({ courseId }) {
     return fileUrl.replace('/raw/upload/', '/raw/upload/fl_attachment/');
   };
 
-  if (loading) return <div className="text-slate-400">Loading assignments...</div>;
+  if (loading) return <div className="text-light-text-secondary">Loading assignments...</div>;
   if (assignments.length === 0) return (
-    <div className="text-center py-10 bg-surface/10 rounded-2xl border-2 border-dashed border-surface-border">
+    <div className="text-center py-10 bg-light-bg/10 rounded-2xl border-2 border-dashed border-light-border">
       <p className="text-slate-500">No assignments created yet.</p>
     </div>
   );
@@ -440,11 +440,11 @@ function SubmissionsViewer({ courseId }) {
       {/* ✅ PDF Viewer Modal */}
       {viewingFile && (
         <div className="fixed inset-0 bg-black/80 z-50 flex flex-col">
-          <div className="flex justify-between items-center p-4 bg-surface-card border-b border-surface-border">
-            <p className="text-surface-text font-semibold">{viewingFile.fileName}</p>
+          <div className="flex justify-between items-center p-4 bg-light-card border-b border-light-border">
+            <p className="text-light-text font-semibold">{viewingFile.fileName}</p>
             <button
               onClick={() => setViewingFile(null)}
-              className="text-slate-400 hover:text-white text-xl px-3"
+              className="text-light-text-secondary hover:text-light-text text-xl px-3"
             >
               ✕ Close
             </button>
@@ -458,38 +458,38 @@ function SubmissionsViewer({ courseId }) {
       )}
 
       <div className="glass-card p-6">
-        <h3 className="text-xl font-bold text-surface-text mb-6">Student Submissions</h3>
+        <h3 className="text-xl font-bold text-light-text mb-6">Student Submissions</h3>
         <div className="space-y-4">
           {assignments.map(assignment => (
-            <div key={assignment.id} className="border border-surface-border rounded-xl overflow-hidden">
+            <div key={assignment.id} className="border border-light-border rounded-xl overflow-hidden">
               <button
                 onClick={() => fetchSubmissions(assignment.id)}
-                className="w-full p-4 flex justify-between items-center bg-surface-card hover:bg-surface-hover transition-all"
+                className="w-full p-4 flex justify-between items-center bg-light-card hover:bg-light-hover transition-all"
               >
-                <div className="text-left text-surface-text">
-                  <p className="text-white font-semibold">{assignment.title}</p>
-                  <p className="text-xs text-slate-400">Due: {assignment.dueDate}</p>
+                <div className="text-left text-light-text">
+                  <p className="text-light-text font-semibold">{assignment.title}</p>
+                  <p className="text-xs text-light-text-secondary">Due: {assignment.dueDate}</p>
                 </div>
-                <span className="text-slate-400 text-sm">
+                <span className="text-light-text-secondary text-sm">
                   {expanded === assignment.id ? "▲ Hide" : "▼ View Submissions"}
                 </span>
               </button>
 
               {expanded === assignment.id && (
-                <div className="p-4 space-y-3 bg-surface/30">
+                <div className="p-4 space-y-3 bg-light-bg/30">
                   {!submissions[assignment.id] || submissions[assignment.id].length === 0 ? (
                     <p className="text-slate-500 text-sm">No submissions yet.</p>
                   ) : (
                     submissions[assignment.id].map(sub => (
-                      <div key={sub.id} className="flex items-center justify-between p-3 bg-surface-card rounded-lg border border-surface-border">
-                        <div className="text-surface-text">
-                          <p className="text-white text-sm font-medium">{sub.fileName}</p>
-                          <p className="text-xs text-slate-400">
+                      <div key={sub.id} className="flex items-center justify-between p-3 bg-light-card rounded-lg border border-light-border">
+                        <div className="text-light-text">
+                          <p className="text-light-text text-sm font-medium">{sub.fileName}</p>
+                          <p className="text-xs text-light-text-secondary">
                             Student: {sub.studentId?.slice(0, 8)}... | {sub.submittedAt?.slice(0, 10)}
                           </p>
                         </div>
                         <div className="flex gap-2">
-                          {/* ✅ View - Google Docs Viewer */} {/* bg-slate-700 changed to bg-surface-hover */}
+                          {/* ✅ View - Google Docs Viewer */} {/* bg-slate-700 changed to bg-light-hover */}
                           <button
                             onClick={() => setViewingFile(sub)}
                             className="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg transition-all"

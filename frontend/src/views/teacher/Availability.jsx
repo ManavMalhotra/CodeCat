@@ -123,7 +123,7 @@ export default function Availability() {
               <div key={date} className="glass-card p-6 animate-slide-up">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center">
-                    <span className="text-brand-400 font-bold text-xs">{dayName.slice(0, 2)}</span>
+                    <span className="text-brand-700 font-bold text-xs">{dayName.slice(0, 2)}</span>
                   </div>
                   <div>
                     <div className="font-display font-semibold text-light-text dark:text-white">{dayName}</div>
@@ -153,7 +153,7 @@ export default function Availability() {
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-              Date <span className="text-red-400">*</span>
+              Date <span className="text-red-700">*</span>
             </label>
             <input
               type="date"
@@ -168,7 +168,7 @@ export default function Availability() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-                Start Time <span className="text-red-400">*</span>
+                Start Time <span className="text-red-700">*</span>
               </label>
               <input
                 type="time"
@@ -180,7 +180,7 @@ export default function Availability() {
             </div>
             <div>
               <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-                End Time <span className="text-red-400">*</span>
+                End Time <span className="text-red-700">*</span>
               </label>
               <input
                 type="time"
@@ -194,7 +194,7 @@ export default function Availability() {
 
           {/* Preview */}
           {form.date && form.startTime && form.endTime && (
-            <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-sm text-brand-300">
+            <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-sm text-brand-700">
               <Calendar className="inline-block mr-2" />
               {new Date(form.date + "T00:00:00").toLocaleDateString("en-US", {
                 weekday: "long", month: "long", day: "numeric",
@@ -247,7 +247,7 @@ function SlotRow({ slot, onDelete }) {
       {slot.status === "available" && (
         <button
           onClick={() => onDelete(slot)}
-          className="text-xs text-light-text-secondary dark:text-slate-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+          className="text-xs text-light-text-secondary dark:text-slate-500 hover:text-red-700 transition-colors opacity-0 group-hover:opacity-100"
         >
           Remove
         </button>

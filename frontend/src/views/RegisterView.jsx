@@ -69,7 +69,7 @@ export default function RegisterView() {
           Create a student account
         </h1>
         <p className="text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
-          Start with a student account—no card required during signup. Parents
+          Start with a student account. No card is required during signup. Parents
           and guardians are encouraged to help younger learners register.
         </p>
 

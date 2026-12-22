@@ -59,6 +59,20 @@ public class UserController {
         return userService.getAllUsers();
     }
 
+    @GetMapping("/users/{id}")
+    public ResponseEntity<?> getUserById(@PathVariable String id) {
+        try {
+            User user = userService.getUserById(id);
+            if (user == null) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(user);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body("Failed to fetch user: " + e.getMessage());
+        }
+    }
+
     @PutMapping("/users/profile")
     public ResponseEntity<?> updateProfile(@RequestBody User profileData, HttpServletRequest request) {
         try {

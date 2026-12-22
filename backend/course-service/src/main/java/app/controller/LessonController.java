@@ -84,5 +84,57 @@ public class LessonController {
         }
     }
 
-    // Baaki methods (get, update, delete) same rakh sakte ho...
+    @GetMapping("/module/{moduleId}")
+    public ResponseEntity<?> getLessonsByModule(@PathVariable String moduleId) {
+        try {
+            return ResponseEntity.ok(lessonService.getLessonsByModule(moduleId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{lessonId}")
+    public ResponseEntity<?> getLesson(@PathVariable String lessonId) {
+        try {
+            Lesson lesson = lessonService.getLesson(lessonId);
+            if (lesson == null) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(lesson);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{lessonId}")
+    public ResponseEntity<?> updateLesson(@PathVariable String lessonId, @RequestBody Lesson lesson, HttpServletRequest request) {
+        try {
+            String uid = (String) request.getAttribute("uid");
+            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only teachers or admins can update lessons"));
+            }
+            return ResponseEntity.ok(Map.of("success", lessonService.updateLesson(lessonId, lesson), "lessonId", lessonId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{lessonId}")
+    public ResponseEntity<?> deleteLesson(@PathVariable String lessonId, HttpServletRequest request) {
+        try {
+            String uid = (String) request.getAttribute("uid");
+            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only teachers or admins can delete lessons"));
+            }
+            return ResponseEntity.ok(Map.of("success", lessonService.deleteLesson(lessonId), "lessonId", lessonId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
 }

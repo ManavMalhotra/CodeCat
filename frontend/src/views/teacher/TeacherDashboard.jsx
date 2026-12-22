@@ -82,7 +82,7 @@ export default function TeacherDashboard() {
             />
             <StatCard
               label="Total Earnings"
-              value={earnings?.totalEarnings != null ? `₹${earnings.totalEarnings}` : "—"}
+              value={earnings?.totalEarnings != null ? `₹${earnings.totalEarnings}` : "--"}
               icon={<Award className="w-5 h-5" />}
               gradient="from-amber-500/20 to-orange-500/10"
             />
@@ -98,7 +98,7 @@ export default function TeacherDashboard() {
               <h2 className="font-display font-bold text-light-text dark:text-white text-xl"> <Calendar1 /> Upcoming Classes</h2>
               <button
                 onClick={() => router.push("/teacher/classes")}
-                className="text-sm text-brand-400 hover:text-brand-300 font-semibold transition-colors"
+                className="text-sm text-brand-700 hover:text-brand-700 font-semibold transition-colors"
               >
                 View all →
               </button>
@@ -142,28 +142,28 @@ export default function TeacherDashboard() {
               <div className="space-y-4">
                 <EarningRow
                   label="Total Earned"
-                  value={earnings?.totalEarnings != null ? `₹${earnings.totalEarnings}` : "—"}
-                  color="text-amber-400"
+                  value={earnings?.totalEarnings != null ? `₹${earnings.totalEarnings}` : "--"}
+                  color="text-amber-700"
                 />
                 <div className="my-3 h-px bg-light-border/50 dark:bg-surface-border/50" />
                 <EarningRow
                   label="This Month"
-                  value={earnings?.monthlyEarnings != null ? `₹${earnings.monthlyEarnings}` : "—"}
-                  color="text-emerald-400"
+                  value={earnings?.monthlyEarnings != null ? `₹${earnings.monthlyEarnings}` : "--"}
+                  color="text-emerald-700"
                 />
                 <EarningRow
                   label="Rate/Class"
-                  value={earnings?.ratePerClass != null ? `₹${earnings.ratePerClass}` : "—"}
-                  color="text-brand-400"
+                  value={earnings?.ratePerClass != null ? `₹${earnings.ratePerClass}` : "--"}
+                  color="text-brand-700"
                 />
                 <EarningRow
                   label="Completed"
                   value={completed.length}
-                  color="text-violet-400"
+                  color="text-brand-700"
                 />
                 <button
                   onClick={() => router.push("/teacher/earnings")}
-                  className="w-full mt-5 text-sm text-brand-400 hover:text-brand-300 font-semibold transition-colors"
+                  className="w-full mt-5 text-sm text-brand-700 hover:text-brand-700 font-semibold transition-colors"
                 >
                   View detailed earnings →
                 </button>
@@ -185,10 +185,10 @@ export default function TeacherDashboard() {
                   onClick={() => router.push(item.path)}
                   className="w-full flex items-center gap-3 p-3 rounded-lg bg-light-hover dark:bg-surface-card border border-transparent hover:bg-light-hover dark:hover:bg-surface-hover hover:border-brand-500/30 transition-all duration-200 group text-left"
                 >
-                  <span className="text-xl text-light-text-secondary dark:text-slate-400 group-hover:text-brand-400 transition-colors">
+                  <span className="text-xl text-light-text-secondary dark:text-slate-400 group-hover:text-brand-700 transition-colors">
                     {item.icon}
                   </span>
-                  <span className="flex-1 text-sm font-medium text-light-text dark:text-white group-hover:text-brand-300 transition-colors">
+                  <span className="flex-1 text-sm font-medium text-light-text dark:text-white group-hover:text-brand-700 transition-colors">
                     {item.label}
                   </span>
                   <span className="text-light-text-secondary dark:text-slate-400 text-xs transition-colors">→</span>
@@ -205,7 +205,7 @@ export default function TeacherDashboard() {
 // Stat Card Component
 function StatCard({ label, value, icon, gradient }) {
   return (
-    <div className={`glass-card p-5 bg-gradient-to-br ${gradient} border border-surface-border hover:border-brand-500/30 transition-all duration-300 animate-fade-in`}>
+    <div className={`glass-card p-5 bg-gradient-to-br ${gradient} border border-light-border hover:border-brand-500/30 transition-all duration-300 animate-fade-in`}>
       <div className="flex items-center justify-between mb-3">
         <span className="text-3xl">{icon}</span>
       </div>
@@ -252,17 +252,17 @@ function TeacherClassCard({ cls }) {
       <div className="flex items-start gap-4">
         {/* Date Block */}
         <div className="w-12 h-12 rounded-lg bg-brand-500/20 flex flex-col items-center justify-center shrink-0">
-          <span className="text-xs text-brand-400 font-bold leading-none">
+          <span className="text-xs text-brand-700 font-bold leading-none">
             {start ? start.toLocaleDateString("en-US", { month: "short" }) : "?"}
           </span>
           <span className="text-base font-bold text-light-text dark:text-white">
-            {start ? start.getDate() : "—"}
+            {start ? start.getDate() : "--"}
           </span>
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <h4 className="font-semibold text-light-text dark:text-white group-hover:text-brand-300 transition-colors mb-1">
+          <h4 className="font-semibold text-light-text dark:text-white group-hover:text-brand-700 transition-colors mb-1">
             {cls.title || "Class Session"}
           </h4>
           <div className="text-xs text-light-text-secondary dark:text-slate-400 space-y-1">
@@ -274,8 +274,8 @@ function TeacherClassCard({ cls }) {
         {/* Status Badge */}
         <div className="shrink-0">
           <span className={`px-3 py-1 rounded-lg text-xs font-bold ${cls.status === "scheduled"
-            ? "bg-blue-500/20 text-blue-300"
-            : "bg-emerald-500/20 text-emerald-300"
+            ? "bg-blue-50 text-blue-700"
+            : "bg-emerald-50 text-emerald-700"
             }`}>
             {cls.status === "scheduled" ? "Upcoming" : "Completed"}
           </span>
