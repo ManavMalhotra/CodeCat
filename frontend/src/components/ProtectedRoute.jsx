@@ -31,10 +31,10 @@ function ProtectedRoute({ children, role = null }) {
 
   if (loading || (user && !profile) || !user || (requiredRole && userRole !== requiredRole)) {
     return (
-      <div className="min-h-screen bg-light-bg dark:bg-surface flex items-center justify-center">
+      <div className="min-h-screen bg-light-bg flex items-center justify-center">
         <div className="text-center">
-          <div className="w-10 h-10 mx-auto rounded-full border-4 border-light-border dark:border-surface-border border-t-brand-600 animate-spin mb-3" />
-          <p className="text-sm text-light-text-secondary dark:text-surface-muted">
+          <div className="w-10 h-10 mx-auto rounded-full border-4 border-light-border border-t-brand-600 animate-spin mb-3" />
+          <p className="text-sm text-light-text-secondary">
             Loading workspace...
           </p>
         </div>
