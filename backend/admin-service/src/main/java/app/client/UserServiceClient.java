@@ -112,6 +112,20 @@ public class UserServiceClient {
             Void.class
         );
     }
+
+    public void setTeacherEarningsDisabled(String userId, boolean disabled) {
+        HttpEntity<java.util.Map<String, Object>> entity = new HttpEntity<>(
+            java.util.Map.of("earningsDisabled", disabled),
+            getHeaders()
+        );
+
+        restTemplate.exchange(
+            BASE_URL + "/api/admin/user/" + userId + "/earnings",
+            HttpMethod.PUT,
+            entity,
+            Void.class
+        );
+    }
     
     // ================== GET USER BY ID ==================
     public UserDTO getUserById(String userId) {

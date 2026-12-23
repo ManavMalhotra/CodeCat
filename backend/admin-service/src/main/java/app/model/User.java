@@ -13,6 +13,13 @@ public class User {
     private String name;
     private String email;
     private String role;
+    private String phone;
+    private String bio;
+    private String skills;
+    private String experience;
+    private String avatarUrl;
+    private Boolean earningsDisabled = Boolean.FALSE;
+    private Boolean publicProfile = Boolean.TRUE;
     private String status; // active or blocked
     private long createdAt;
 
@@ -43,6 +50,27 @@ public class User {
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getSkills() { return skills; }
+    public void setSkills(String skills) { this.skills = skills; }
+
+    public String getExperience() { return experience; }
+    public void setExperience(String experience) { this.experience = experience; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public Boolean getEarningsDisabled() { return earningsDisabled; }
+    public void setEarningsDisabled(Boolean earningsDisabled) { this.earningsDisabled = earningsDisabled; }
+
+    public Boolean getPublicProfile() { return publicProfile; }
+    public void setPublicProfile(Boolean publicProfile) { this.publicProfile = publicProfile; }
     
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

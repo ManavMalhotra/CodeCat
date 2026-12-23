@@ -67,6 +67,18 @@ public class AdminController {
         return "User Unblocked";
     }
 
+    @PutMapping("/user/{id}/earnings")
+    public ResponseEntity<?> setTeacherEarningsDisabled(@PathVariable String id,
+                                                        @RequestBody Map<String, Object> body) {
+        try {
+            boolean disabled = body != null && Boolean.TRUE.equals(body.get("earningsDisabled"));
+            adminService.setTeacherEarningsDisabled(id, disabled);
+            return ResponseEntity.ok(Map.of("id", id, "earningsDisabled", disabled));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Failed to update earnings visibility");
+        }
+    }
+
     // =============== NEW: CATEGORIZED USER ENDPOINTS ===============
 
     @GetMapping("/users/students")
@@ -208,13 +220,9 @@ public class AdminController {
 
     // ======================= ANALYTICS =======================
     @GetMapping("/analytics")
-    public ResponseEntity<?> getAnalytics(HttpServletRequest request) {
+    public ResponseEntity<?> getAnalytics() {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (uid == null) uid = "";
-            
-            Map<String, Object> analytics = analyticsService.getUserAnalytics(uid);
-            return ResponseEntity.ok(analytics);
+            return ResponseEntity.ok(analyticsService.getAdminAnalytics());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to fetch analytics");
         }
@@ -272,6 +280,25 @@ public class AdminController {
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to process payment");
+        }
+    }
+
+    // ======================= SETTINGS =======================
+    @GetMapping("/settings")
+    public ResponseEntity<?> getPlatformSettings() {
+        try {
+            return ResponseEntity.ok(adminService.getPlatformSettings());
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Failed to fetch settings");
+        }
+    }
+
+    @PutMapping("/settings")
+    public ResponseEntity<?> updatePlatformSettings(@RequestBody Map<String, Object> settings) {
+        try {
+            return ResponseEntity.ok(adminService.updatePlatformSettings(settings));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Failed to update settings");
         }
     }
 

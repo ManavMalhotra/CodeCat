@@ -24,8 +24,9 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         // Public endpoints bypass
-        if (path.startsWith("/api/health") || 
-            path.startsWith("/api/teacher-requests") && "POST".equals(request.getMethod())) {
+        if (path.startsWith("/api/health") ||
+            (path.startsWith("/api/teacher-requests") && "POST".equals(request.getMethod())) ||
+            (path.startsWith("/api/users/public/") && "GET".equalsIgnoreCase(request.getMethod()))) {
             filterChain.doFilter(request, response);
             return;
         }

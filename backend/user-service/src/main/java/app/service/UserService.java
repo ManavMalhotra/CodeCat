@@ -250,14 +250,40 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
         }
 
         // Update only allowed fields
-        if (profileData.getName() != null && !profileData.getName().isEmpty()) {
-            existingUser.setName(profileData.getName());
+        if (profileData.getName() != null && !profileData.getName().trim().isEmpty()) {
+            existingUser.setName(profileData.getName().trim());
         }
         if (profileData.getPhone() != null) {
-            existingUser.setPhone(profileData.getPhone());
+            existingUser.setPhone(profileData.getPhone().trim());
         }
         if (profileData.getBio() != null) {
-            existingUser.setBio(profileData.getBio());
+            existingUser.setBio(profileData.getBio().trim());
+        }
+        if (profileData.getSkills() != null) {
+            existingUser.setSkills(profileData.getSkills().trim());
+        }
+        if (profileData.getExperience() != null) {
+            existingUser.setExperience(profileData.getExperience().trim());
+        }
+        if (profileData.getPublicProfile() != null) {
+            existingUser.setPublicProfile(profileData.getPublicProfile());
+        }
+        if (profileData.getAvatarUrl() != null) {
+            String trimmedUrl = profileData.getAvatarUrl().trim();
+            if (!trimmedUrl.isEmpty()) {
+                boolean isHttp = (trimmedUrl.startsWith("https://") || trimmedUrl.startsWith("http://"))
+                        && trimmedUrl.length() <= 1000;
+                boolean isLocalPreset = trimmedUrl.matches("^/images/avatars/[a-z0-9_-]+\\.svg$");
+                boolean isSafeDataImage = trimmedUrl.matches("^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
+                        && trimmedUrl.length() <= 120_000;
+                if (!isHttp && !isLocalPreset && !isSafeDataImage) {
+                    throw new IllegalArgumentException(
+                            "Avatar must be an http(s) URL, preset avatar, or compressed PNG/JPEG/WebP image under 90 KB");
+                }
+                existingUser.setAvatarUrl(trimmedUrl);
+            } else {
+                existingUser.setAvatarUrl(null);
+            }
         }
 
         db.collection("users")
@@ -266,6 +292,61 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
                 .get();
 
         return existingUser;
+    }
+
+    // ==================== SET EARNINGS VISIBILITY ====================
+    public void setEarningsDisabled(String id, boolean disabled) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        Map<String, Object> updates = new java.util.HashMap<>();
+        updates.put("earningsDisabled", disabled);
+        db.collection(COLLECTION_NAME)
+                .document(id)
+                .set(updates, com.google.cloud.firestore.SetOptions.merge())
+                .get();
+    }
+
+    // ==================== PUBLIC PROFILE (NO PII) ====================
+    private Map<String, Object> toPublicProjection(User user) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("id", user.getId());
+        data.put("name", user.getName() != null ? user.getName() : "");
+        data.put("role", user.getRole() != null ? user.getRole() : User.ROLE_STUDENT);
+        data.put("bio", user.getBio() != null ? user.getBio() : "");
+        data.put("skills", user.getSkills() != null ? user.getSkills() : "");
+        data.put("experience", user.getExperience() != null ? user.getExperience() : "");
+        data.put("avatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : "");
+        data.put("createdAt", user.getCreatedAt());
+        return data;
+    }
+
+    public Map<String, Object> getPublicProfile(String id) throws Exception {
+        User user = getUserById(id);
+        if (user == null) {
+            return null;
+        }
+        if (User.STATUS_BLOCKED.equalsIgnoreCase(user.getStatus())) {
+            return null;
+        }
+        if (Boolean.FALSE.equals(user.getPublicProfile())) {
+            return null;
+        }
+        if (user.getId() == null || user.getId().isEmpty()) {
+            user.setId(id);
+        }
+        return toPublicProjection(user);
+    }
+
+    public List<Map<String, Object>> getPublicTeachers() throws Exception {
+        List<User> users = getAllUsers();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (User user : users) {
+            if (user == null) continue;
+            if (!User.ROLE_TEACHER.equalsIgnoreCase(user.getRole())) continue;
+            if (User.STATUS_BLOCKED.equalsIgnoreCase(user.getStatus())) continue;
+            if (Boolean.FALSE.equals(user.getPublicProfile())) continue;
+            result.add(toPublicProjection(user));
+        }
+        return result;
     }
 
     // ==================== CHANGE PASSWORD ====================
@@ -299,6 +380,12 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
             dto.setEmail(user.getEmail());
             dto.setRole(user.getRole());
             dto.setStatus(user.getStatus() != null ? user.getStatus() : "active");
+            dto.setBio(user.getBio());
+            dto.setSkills(user.getSkills());
+            dto.setExperience(user.getExperience());
+            dto.setAvatarUrl(user.getAvatarUrl());
+            dto.setEarningsDisabled(Boolean.TRUE.equals(user.getEarningsDisabled()));
+            dto.setPublicProfile(!Boolean.FALSE.equals(user.getPublicProfile()));
             userDTOs.add(dto);
         }
         

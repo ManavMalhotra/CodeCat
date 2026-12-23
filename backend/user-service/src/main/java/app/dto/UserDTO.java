@@ -6,6 +6,12 @@ public class UserDTO {
     private String email;
     private String role;
     private String status; // active or blocked
+    private String bio;
+    private String skills;
+    private String experience;
+    private String avatarUrl;
+    private Boolean earningsDisabled;
+    private Boolean publicProfile;
 
     public UserDTO() {}
 
@@ -57,4 +63,22 @@ public class UserDTO {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getSkills() { return skills; }
+    public void setSkills(String skills) { this.skills = skills; }
+
+    public String getExperience() { return experience; }
+    public void setExperience(String experience) { this.experience = experience; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public Boolean getEarningsDisabled() { return earningsDisabled; }
+    public void setEarningsDisabled(Boolean earningsDisabled) { this.earningsDisabled = earningsDisabled; }
+
+    public Boolean getPublicProfile() { return publicProfile; }
+    public void setPublicProfile(Boolean publicProfile) { this.publicProfile = publicProfile; }
 }

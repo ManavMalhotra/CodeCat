@@ -18,6 +18,9 @@ public class User {
     private String bio;
     private String skills;
     private String experience;
+    private String avatarUrl;
+    private Boolean earningsDisabled = Boolean.FALSE;
+    private Boolean publicProfile = Boolean.TRUE;
     private String status;
     private long createdAt;
 
@@ -58,6 +61,15 @@ public class User {
 
     public String getExperience() { return experience; }
     public void setExperience(String experience) { this.experience = experience; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public Boolean getEarningsDisabled() { return earningsDisabled; }
+    public void setEarningsDisabled(Boolean earningsDisabled) { this.earningsDisabled = earningsDisabled; }
+
+    public Boolean getPublicProfile() { return publicProfile; }
+    public void setPublicProfile(Boolean publicProfile) { this.publicProfile = publicProfile; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

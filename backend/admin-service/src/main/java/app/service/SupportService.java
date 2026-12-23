@@ -15,8 +15,20 @@ public class SupportService {
     @Autowired
     private UserServiceClient userClient;
 
+    public int countOpenTickets() {
+        try {
+            Firestore db = FirestoreClient.getFirestore();
+            return db.collection("support_tickets")
+                    .whereEqualTo("status", "open")
+                    .get().get().size();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     public List<Map<String, Object>> getUserTickets(String uid) {
         List<Map<String, Object>> tickets = new ArrayList<>();
+        Map<String, Map<String, Object>> raiserCache = new HashMap<>();
         try {
             Firestore db = FirestoreClient.getFirestore();
             List<QueryDocumentSnapshot> docs;
@@ -30,23 +42,28 @@ public class SupportService {
                 Map<String, Object> data = d.getData();
                 data.put("id", d.getId());
 
-                // Enrich with user details when available
+                // Deduplicate raiser lookups per call to avoid N+1 user-service requests.
                 try {
                     Object uidObj = data.get("userId");
-                    if (uidObj != null && uidObj instanceof String && !((String) uidObj).isEmpty()) {
-                        String raiserId = (String) uidObj;
-                        try {
-                            UserDTO user = userClient.getUserById(raiserId);
-                            if (user != null) {
-                                Map<String, Object> raiser = new HashMap<>();
-                                raiser.put("id", user.getId());
-                                raiser.put("name", user.getName());
-                                raiser.put("email", user.getEmail());
-                                raiser.put("role", user.getRole());
-                                data.put("raiser", raiser);
+                    if (uidObj instanceof String raiserId && !raiserId.isEmpty()) {
+                        Map<String, Object> raiser = raiserCache.get(raiserId);
+                        if (!raiserCache.containsKey(raiserId)) {
+                            try {
+                                UserDTO user = userClient.getUserById(raiserId);
+                                if (user != null) {
+                                    raiser = new HashMap<>();
+                                    raiser.put("id", user.getId());
+                                    raiser.put("name", user.getName());
+                                    raiser.put("email", user.getEmail());
+                                    raiser.put("role", user.getRole());
+                                }
+                            } catch (Exception e) {
+                                raiser = null;
                             }
-                        } catch (Exception e) {
-                            // ignore user lookup failures, leave raiser absent
+                            raiserCache.put(raiserId, raiser);
+                        }
+                        if (raiser != null) {
+                            data.put("raiser", raiser);
                         }
                     }
                 } catch (Exception ignore) {}

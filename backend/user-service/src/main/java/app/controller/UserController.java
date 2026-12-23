@@ -59,6 +59,30 @@ public class UserController {
         return userService.getAllUsers();
     }
 
+    @GetMapping("/users/public/teachers")
+    public ResponseEntity<?> getPublicTeachers() {
+        try {
+            return ResponseEntity.ok(userService.getPublicTeachers());
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body("Failed to fetch teachers: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/users/public/{id}")
+    public ResponseEntity<?> getPublicProfile(@PathVariable String id) {
+        try {
+            Map<String, Object> profile = userService.getPublicProfile(id);
+            if (profile == null) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(profile);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body("Failed to fetch public profile: " + e.getMessage());
+        }
+    }
+
     @GetMapping("/users/{id}")
     public ResponseEntity<?> getUserById(@PathVariable String id) {
         try {
@@ -82,6 +106,8 @@ public class UserController {
             }
             User updatedUser = userService.updateUserProfile(uid, profileData);
             return ResponseEntity.ok(updatedUser);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to update profile: " + e.getMessage());
         }
@@ -103,6 +129,19 @@ public class UserController {
     public String unblockUser(@PathVariable String id) throws Exception {
         userService.unblockUser(id);
         return "User unblocked successfully";
+    }
+
+    @PutMapping("/admin/user/{id}/earnings")
+    public ResponseEntity<?> setEarningsDisabled(@PathVariable String id,
+                                                 @RequestBody Map<String, Object> body) {
+        try {
+            boolean disabled = body != null && Boolean.TRUE.equals(body.get("earningsDisabled"));
+            userService.setEarningsDisabled(id, disabled);
+            return ResponseEntity.ok(Map.of("id", id, "earningsDisabled", disabled));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body("Failed to update earnings visibility: " + e.getMessage());
+        }
     }
 
     // ==================== CHANGE PASSWORD ====================
