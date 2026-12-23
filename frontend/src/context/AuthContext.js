@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -9,13 +10,22 @@ import {
 } from "firebase/auth";
 import { auth } from "@/services/firebase";
 import { createUser, getMe } from "@/services/api";
+import { queryKeys } from "@/lib/queryClient";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const loadAndCacheProfile = useCallback(async () => {
+    const res = await getMe();
+    setProfile(res.data);
+    queryClient.setQueryData(queryKeys.me, res.data);
+    return res.data;
+  }, [queryClient]);
 
   useEffect(() => {
     if (!auth) {
@@ -28,22 +38,22 @@ export const AuthProvider = ({ children }) => {
 
       if (firebaseUser) {
         try {
-          const res = await getMe();
-          setProfile(res.data);
+          await loadAndCacheProfile();
         } catch (e) {
           console.error("Failed to fetch profile:", e);
         }
       } else {
         setProfile(null);
+        queryClient.clear();
       }
 
       setLoading(false);
     });
 
     return unsub;
-  }, []);
+  }, [loadAndCacheProfile, queryClient]);
 
-  const register = async (name, email, password, role) => {
+  const register = useCallback(async (name, email, password, role) => {
     if (!auth) throw new Error("Authentication is not configured.");
     const cred = await createUserWithEmailAndPassword(auth, email, password);
 
@@ -55,40 +65,37 @@ export const AuthProvider = ({ children }) => {
       createdAt: Date.now(),
     });
 
-    const res = await getMe();
-    setProfile(res.data);
-
+    queryClient.clear();
+    await loadAndCacheProfile();
     return cred.user;
-  };
+  }, [loadAndCacheProfile, queryClient]);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     if (!auth) throw new Error("Authentication is not configured.");
     const cred = await signInWithEmailAndPassword(auth, email, password);
-
-    const res = await getMe();
-    setProfile(res.data);
-
+    queryClient.clear();
+    await loadAndCacheProfile();
     return cred.user;
-  };
+  }, [loadAndCacheProfile, queryClient]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     if (auth) await signOut(auth);
     setUser(null);
     setProfile(null);
-  };
+    queryClient.clear();
+  }, [queryClient]);
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     try {
-      const res = await getMe();
-      setProfile(res.data);
+      await loadAndCacheProfile();
     } catch (e) {
       console.error(e);
     }
-  };
+  }, [loadAndCacheProfile]);
 
   const value = useMemo(
     () => ({ user, profile, loading, register, login, logout, refreshProfile }),
-    [user, profile, loading]
+    [user, profile, loading, register, login, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

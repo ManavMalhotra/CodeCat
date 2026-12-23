@@ -28,7 +28,7 @@ api.interceptors.request.use(
     }
 
     if (user) {
-      const token = await user.getIdToken(true);
+      const token = await user.getIdToken();
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -88,6 +88,10 @@ api.interceptors.response.use(
 export const getMe = () => api.get("/api/me");
 export const createUser = (userData) => api.post("/api/users", userData);
 export const getUserById = (id) => api.get(`/api/users/${id}`);
+export const getPublicProfile = (id) =>
+  api.get(`/api/users/public/${encodeURIComponent(id)}`, { _skipInterceptor: true });
+export const getPublicTeachers = () =>
+  api.get("/api/users/public/teachers", { _skipInterceptor: true });
 
 // ─────────────────────────────────────────────
 // 📚 COURSE APIs
@@ -123,34 +127,36 @@ export const approveEnrollmentRequest = (id) =>
 export const rejectEnrollmentRequest = (id, reason) =>
   api.post(`/api/enrollment-requests/${id}/reject`, reason || "");
 
-export const getEnrollmentRequestsEnriched = () =>
-  api.get("/api/enrollment-requests/enriched/all");
-
-
-
 export const getEnrollmentStats = () => api.get('/api/enrollments/stats');
-export const adminEnrollStudent = (studentId, courseId) =>
-  api.post("/api/enrollment-requests/admin-enroll", { studentId, courseId });
+export const adminEnrollStudent = (studentId, courseId, teacherId = "") =>
+  api.post("/api/enrollment-requests/admin-enroll", {
+    studentId,
+    courseId,
+    ...(teacherId ? { teacherId } : {}),
+  });
+export const assignEnrollmentTeacher = (enrollmentId, teacherId) =>
+  api.put(`/api/enrollments/${enrollmentId}/teacher`, { teacherId: teacherId || "" });
 
 // ─────────────────────────────────────────────
 // 📅 CLASS APIs
 // ─────────────────────────────────────────────
+export const getAllClasses = () => api.get("/api/classes");
 export const getTeacherClasses = () => api.get("/api/classes/teacher");
 export const getStudentClasses = () => api.get("/api/classes/student");
 export const createClass = (data) => api.post("/api/classes", data);
-export const getClassesByCourseId = (courseId) => api.get(`/api/classes/course/${courseId}`); // Keep this one
 export const getClassesByCourse = (courseId) => api.get(`/api/classes/course/${courseId}`);
 export const deleteClass = (classId) => api.delete(`/api/classes/${classId}`);
 export const updateClass = (classId, data) => api.put(`/api/classes/${classId}`, data);
 
 export const rescheduleClass = (id, data) =>
   api.put(`/api/classes/${id}/reschedule`, data);
-export const cancelClass = (id) =>
-  api.post(`/api/classes/${id}/cancel`);
+export const cancelClass = (id, reason = "") =>
+  api.post(`/api/classes/${id}/cancel`, reason ? { reason } : {});
 
 // ─────────────────────────────────────────────
 // 🕒 AVAILABILITY APIs
 // ─────────────────────────────────────────────
+export const getAllAvailability = () => api.get("/api/availability");
 export const getTeacherAvailability = (teacherId) =>
   api.get(`/api/availability/${teacherId}`);
 
@@ -194,15 +200,10 @@ export const rejectTeacherRequest = (id) =>
 
 export const getAllUsers = () => api.get("/api/admin/users");
 
-export const getCategorizedUsers = () => api.get("/api/admin/users/categorized");
-export const getAllStudents = () => api.get("/api/admin/users/students");
-export const getAllTeachers = () => api.get("/api/admin/users/teachers");
-export const getAllBlockedUsers = () => api.get("/api/admin/users/blocked");
-export const getStudentsByStatus = (status) => api.get(`/api/admin/users/students/${status}`);
-export const getTeachersByStatus = (status) => api.get(`/api/admin/users/teachers/${status}`);
-
 export const blockUser = (id) => api.put(`/api/admin/user/${id}/block`);
 export const unblockUser = (id) => api.put(`/api/admin/user/${id}/unblock`);
+export const setUserEarningsDisabled = (id, earningsDisabled) =>
+  api.put(`/api/admin/user/${id}/earnings`, { earningsDisabled: Boolean(earningsDisabled) });
 
 export const getAdminDashboard = async () => {
    try {
@@ -219,9 +220,6 @@ export const getAdminDashboard = async () => {
 
 export const createTeacher = (teacherData) =>
   api.post("/api/admin/create-teacher", teacherData);
-
-export const createTeacherRaw = (teacherData) =>
-  api.post("/admin/create-teacher", teacherData, { _skipInterceptor: true });
 
 // ─────────────────────────────────────────────
 // 📊 ANALYTICS APIs
@@ -331,6 +329,12 @@ export const deleteSupportTicket = async (id) => {
 };
 
 // ─────────────────────────────────────────────
+// PLATFORM SETTINGS APIs
+// ─────────────────────────────────────────────
+export const getPlatformSettings = () => api.get("/api/admin/settings");
+export const updatePlatformSettings = (data) => api.put("/api/admin/settings", data);
+
+// ─────────────────────────────────────────────
 // ⚙️ SETTINGS APIs
 // ─────────────────────────────────────────────
 export const updateUserProfile = (data) =>
@@ -346,8 +350,10 @@ export const getModule = (moduleId) => api.get(`/api/modules/${moduleId}`);
 export const getModulesByCourse = (courseId) => api.get(`/api/modules/course/${courseId}`);
 export const updateModule = (moduleId, data) => api.put(`/api/modules/${moduleId}`, data);
 export const deleteModule = (moduleId) => api.delete(`/api/modules/${moduleId}`);
-export const reorderModules = (courseId, moduleIds) =>
-  api.post(`/api/courses/${courseId}/modules/reorder`, { moduleIds });
+export const reorderModules = (courseId, moduleIds) => {
+  const anchorId = moduleIds?.[0] || courseId;
+  return api.post(`/api/modules/${anchorId}/reorder`, { moduleIds });
+};
 
 // ─────────────────────────────────────────────
 // 🎬 LESSON APIs
@@ -396,7 +402,8 @@ export const deleteAssignment = (assignmentId) => api.delete(`/api/assignments/$
 // ─────────────────────────────────────────────
 // 📤 SUBMISSION APIs
 // ─────────────────────────────────────────────
-export const createSubmission = (data) => api.post("/api/submissions", data); // ✅ Add kiya
+export const createSubmission = (data) => api.post("/api/submissions", data);
+export const updateSubmission = (id, data) => api.put(`/api/submissions/${id}`, data);
 export const getSubmissionsByAssignment = (assignmentId) =>
   api.get(`/api/submissions/assignment/${assignmentId}`);
 export const getMySubmissions = () => api.get("/api/submissions/my");
@@ -416,6 +423,94 @@ export const uploadFile = async (file) => {
 
   const data = await res.json();
   return data.secure_url;
+};
+
+const CLOUDINARY_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "drzjvnmfk";
+const CLOUDINARY_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "skillnest_assignments";
+
+async function compressAvatarFile(file, maxSize = 256) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read selected image."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Unsupported image format. Try PNG, JPG, or WebP."));
+      img.onload = () => {
+        const side = Math.min(img.width, img.height);
+        const sx = Math.floor((img.width - side) / 2);
+        const sy = Math.floor((img.height - side) / 2);
+        const canvas = document.createElement("canvas");
+        canvas.width = maxSize;
+        canvas.height = maxSize;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Browser could not process image."));
+          return;
+        }
+        ctx.fillStyle = "#FAF7F2";
+        ctx.fillRect(0, 0, maxSize, maxSize);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+
+        let quality = 0.84;
+        let dataUrl = canvas.toDataURL("image/jpeg", quality);
+        while (dataUrl.length > 105000 && quality > 0.45) {
+          quality -= 0.12;
+          dataUrl = canvas.toDataURL("image/jpeg", quality);
+        }
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error("Could not compress image."));
+              return;
+            }
+            resolve({ blob, dataUrl });
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export const uploadAvatar = async (file) => {
+  if (!file || !String(file.type || "").startsWith("image/")) {
+    throw new Error("Please select an image file (JPG, PNG, or WebP).");
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error("Please pick an image smaller than 15 MB.");
+  }
+
+  const { blob, dataUrl } = await compressAvatarFile(file, 256);
+
+  // Try Cloudinary first (auto then image endpoint) if reachable & preset accepts images.
+  for (const resource of ["auto", "image"]) {
+    try {
+      const formData = new FormData();
+      formData.append("file", blob, "avatar.jpg");
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/${resource}/upload`,
+        { method: "POST", body: formData }
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data?.secure_url && /^https:\/\//i.test(data.secure_url)) {
+          return { url: data.secure_url, source: "cloudinary" };
+        }
+      }
+    } catch {
+      // Fall through to next endpoint or compressed inline image.
+    }
+  }
+
+  // Fallback: save compressed JPEG data URI (strictly validated on backend).
+  if (dataUrl && dataUrl.length <= 120000) {
+    return { url: dataUrl, source: "inline" };
+  }
+  throw new Error("Image could not be uploaded. Try choosing a smaller photo or pasting a URL.");
 };
 
 export default api;
