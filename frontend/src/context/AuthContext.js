@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createUserWithEmailAndPassword,
@@ -19,6 +19,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const hadUserRef = useRef(false);
 
   const loadAndCacheProfile = useCallback(async () => {
     const res = await getMe();
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }) => {
       setUser(firebaseUser);
 
       if (firebaseUser) {
+        hadUserRef.current = true;
         try {
           await loadAndCacheProfile();
         } catch (e) {
@@ -44,7 +46,12 @@ export const AuthProvider = ({ children }) => {
         }
       } else {
         setProfile(null);
-        queryClient.clear();
+        // Only clear cached user data when signing out from an active session,
+        // never on initial anonymous page load (which wipes public queries).
+        if (hadUserRef.current) {
+          hadUserRef.current = false;
+          queryClient.clear();
+        }
       }
 
       setLoading(false);
