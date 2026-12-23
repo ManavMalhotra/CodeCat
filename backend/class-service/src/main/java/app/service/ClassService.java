@@ -12,6 +12,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.UUID;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,21 +24,40 @@ public class ClassService {
     private static final String COLLECTION = "classes";
 
     @Autowired
-private EmailService emailService;
+    private EmailService emailService;
 
-public ClassEntity createClass(ClassEntity classEntity) throws Exception {
-    Firestore db = FirestoreClient.getFirestore();
-    
-    // Save class
-    String id = "class_" + UUID.randomUUID();
-    classEntity.setId(id);
-    db.collection(COLLECTION).document(id).set(classEntity).get();
+    public List<ClassEntity> getAllClasses() throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        return db.collection(COLLECTION)
+                .get()
+                .get()
+                .getDocuments()
+                .stream()
+                .map(doc -> {
+                    ClassEntity cls = doc.toObject(ClassEntity.class);
+                    if (cls != null && (cls.getId() == null || cls.getId().isEmpty())) {
+                        cls.setId(doc.getId());
+                    }
+                    return cls;
+                })
+                .filter(c -> c != null)
+                .toList();
+    }
 
-    // ✅ Enrolled students ko email bhejo
-    sendEmailToEnrolledStudents(classEntity);
+    public ClassEntity createClass(ClassEntity classEntity) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
 
-    return classEntity;
-}
+        if (classEntity.getStatus() == null || classEntity.getStatus().isEmpty()) {
+            classEntity.setStatus("scheduled");
+        }
+        String id = "class_" + UUID.randomUUID();
+        classEntity.setId(id);
+        db.collection(COLLECTION).document(id).set(classEntity).get();
+
+        sendEmailToEnrolledStudents(classEntity);
+
+        return classEntity;
+    }
 @Async
 private void sendEmailToEnrolledStudents(ClassEntity classEntity) {
     try {
@@ -112,42 +133,62 @@ private void sendEmailToEnrolledStudents(ClassEntity classEntity) {
     return allClasses;
 }
     public List<ClassEntity> getTeacherClasses(String teacherId) throws Exception {
-    Firestore db = FirestoreClient.getFirestore();
+        Firestore db = FirestoreClient.getFirestore();
+        Map<String, ClassEntity> byId = new LinkedHashMap<>();
 
-    // ✅ Step 1: Teacher ke courses fetch karo
-    List<QueryDocumentSnapshot> teacherCourses = db.collection("courses")
-            .whereEqualTo("teacherId", teacherId)
-            .get()
-            .get()
-            .getDocuments();
-
-    System.out.println("🔍 TeacherId: " + teacherId);
-    System.out.println("🔍 Teacher courses found: " + teacherCourses.size());
-
-    if (teacherCourses.isEmpty()) return new ArrayList<>();
-
-    // ✅ Step 2: CourseIds nikalo
-    List<String> courseIds = teacherCourses.stream()
-            .map(doc -> doc.getString("id"))
-            .filter(id -> id != null)
-            .collect(Collectors.toList());
-
-    System.out.println("🔍 CourseIds: " + courseIds);
-
-    // ✅ Step 3: Un courses ki classes fetch karo
-    List<ClassEntity> allClasses = new ArrayList<>();
-    for (String courseId : courseIds) {
-        List<ClassEntity> classes = db.collection("classes")
-                .whereEqualTo("courseId", courseId)
+        // Direct assignments (teacherId on class doc)
+        List<QueryDocumentSnapshot> direct = db.collection(COLLECTION)
+                .whereEqualTo("teacherId", teacherId)
                 .get()
                 .get()
-                .toObjects(ClassEntity.class);
-        allClasses.addAll(classes);
+                .getDocuments();
+        for (QueryDocumentSnapshot doc : direct) {
+            ClassEntity cls = doc.toObject(ClassEntity.class);
+            if (cls != null) {
+                if (cls.getId() == null || cls.getId().isEmpty()) cls.setId(doc.getId());
+                byId.put(cls.getId(), cls);
+            }
+        }
+
+        // Course-level assignments (primary teacherId + co-teachers in teacherIds)
+        java.util.Set<String> courseIdSet = new java.util.LinkedHashSet<>();
+        List<QueryDocumentSnapshot> primaryCourses = db.collection("courses")
+                .whereEqualTo("teacherId", teacherId)
+                .get()
+                .get()
+                .getDocuments();
+        for (QueryDocumentSnapshot doc : primaryCourses) {
+            String id = doc.getString("id");
+            courseIdSet.add((id != null && !id.isEmpty()) ? id : doc.getId());
+        }
+        List<QueryDocumentSnapshot> coCourses = db.collection("courses")
+                .whereArrayContains("teacherIds", teacherId)
+                .get()
+                .get()
+                .getDocuments();
+        for (QueryDocumentSnapshot doc : coCourses) {
+            String id = doc.getString("id");
+            courseIdSet.add((id != null && !id.isEmpty()) ? id : doc.getId());
+        }
+        List<String> courseIds = new ArrayList<>(courseIdSet);
+
+        for (String courseId : courseIds) {
+            List<QueryDocumentSnapshot> classes = db.collection(COLLECTION)
+                    .whereEqualTo("courseId", courseId)
+                    .get()
+                    .get()
+                    .getDocuments();
+            for (QueryDocumentSnapshot doc : classes) {
+                ClassEntity cls = doc.toObject(ClassEntity.class);
+                if (cls != null) {
+                    if (cls.getId() == null || cls.getId().isEmpty()) cls.setId(doc.getId());
+                    byId.putIfAbsent(cls.getId(), cls);
+                }
+            }
+        }
+
+        return new ArrayList<>(byId.values());
     }
-
-    System.out.println("🔍 Total teacher classes: " + allClasses.size());
-    return allClasses;
-}
     public List<ClassEntity> getClassesByCourse(String courseId) throws Exception {
     Firestore db = FirestoreClient.getFirestore();
     return db.collection(COLLECTION)
@@ -165,25 +206,73 @@ public void deleteClass(String id) throws Exception {
     Firestore db = FirestoreClient.getFirestore();
     db.collection(COLLECTION).document(id).delete().get();
 }
-public void rescheduleClass(String id, ClassEntity updatedClass) throws Exception {
-    Firestore db = FirestoreClient.getFirestore();
-    
-    ClassEntity existing = db.collection(COLLECTION)
-            .document(id)
-            .get()
-            .get()
-            .toObject(ClassEntity.class);
-    
-    if (existing == null) throw new RuntimeException("Class not found");
-    
-    // ✅ Sirf time aur link update karo
-    if (updatedClass.getStartTime() != null) {
-        existing.setStartTime(updatedClass.getStartTime());
+    public ClassEntity updateClass(String id, ClassEntity updatedClass) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        DocumentSnapshot doc = db.collection(COLLECTION).document(id).get().get();
+        if (!doc.exists()) return null;
+
+        ClassEntity existing = doc.toObject(ClassEntity.class);
+        if (existing == null) return null;
+        if (existing.getId() == null || existing.getId().isEmpty()) existing.setId(id);
+
+        if (updatedClass.getTitle() != null) existing.setTitle(updatedClass.getTitle());
+        if (updatedClass.getStartTime() != null) existing.setStartTime(updatedClass.getStartTime());
+        if (updatedClass.getEndTime() != null) existing.setEndTime(updatedClass.getEndTime());
+        if (updatedClass.getMeetingLink() != null) existing.setMeetingLink(updatedClass.getMeetingLink());
+        if (updatedClass.getStatus() != null) existing.setStatus(updatedClass.getStatus());
+        if (updatedClass.getNotes() != null) existing.setNotes(updatedClass.getNotes());
+        if (updatedClass.getReason() != null) existing.setReason(updatedClass.getReason());
+        if (updatedClass.getTeacherId() != null && !updatedClass.getTeacherId().isEmpty()) {
+            existing.setTeacherId(updatedClass.getTeacherId());
+        }
+
+        db.collection(COLLECTION).document(id).set(existing).get();
+        return existing;
     }
-    if (updatedClass.getMeetingLink() != null) {
-        existing.setMeetingLink(updatedClass.getMeetingLink());
+
+    public ClassEntity cancelClass(String id, String reason) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        DocumentSnapshot doc = db.collection(COLLECTION).document(id).get().get();
+        if (!doc.exists()) return null;
+
+        ClassEntity existing = doc.toObject(ClassEntity.class);
+        if (existing == null) return null;
+        if (existing.getId() == null || existing.getId().isEmpty()) existing.setId(id);
+
+        existing.setStatus("cancelled");
+        if (reason != null && !reason.isBlank()) {
+            existing.setReason(reason.trim());
+        }
+
+        db.collection(COLLECTION).document(id).set(existing).get();
+        return existing;
     }
-    
-    db.collection(COLLECTION).document(id).set(existing).get();
-}
+
+    public void rescheduleClass(String id, ClassEntity updatedClass) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+
+        ClassEntity existing = db.collection(COLLECTION)
+                .document(id)
+                .get()
+                .get()
+                .toObject(ClassEntity.class);
+
+        if (existing == null) throw new RuntimeException("Class not found");
+        if (existing.getId() == null || existing.getId().isEmpty()) existing.setId(id);
+
+        if (updatedClass.getStartTime() != null) {
+            existing.setStartTime(updatedClass.getStartTime());
+        }
+        if (updatedClass.getEndTime() != null) {
+            existing.setEndTime(updatedClass.getEndTime());
+        }
+        if (updatedClass.getMeetingLink() != null) {
+            existing.setMeetingLink(updatedClass.getMeetingLink());
+        }
+        if (updatedClass.getReason() != null) {
+            existing.setReason(updatedClass.getReason());
+        }
+
+        db.collection(COLLECTION).document(id).set(existing).get();
+    }
 }

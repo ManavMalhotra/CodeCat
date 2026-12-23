@@ -2,6 +2,7 @@ package app.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,7 +22,10 @@ public class Course {
     private int totalClasses;
     private String modules;
     private String level;
+    private String format; // live, text, or hybrid
     private int duration;
+    @JsonProperty("isPublished")
+    private Boolean isPublished = Boolean.TRUE;
     private long createdAt;
     private long updatedAt;
 
@@ -99,6 +103,10 @@ public class Course {
         return level;
     }
 
+    public String getFormat() {
+        return format;
+    }
+
     public int getDuration() {
         return duration;
     }
@@ -161,7 +169,21 @@ public class Course {
         this.level = level;
     }
 
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
     public void setDuration(int duration) {
         this.duration = duration;
+    }
+
+    @JsonProperty("isPublished")
+    public Boolean getIsPublished() {
+        return isPublished;
+    }
+
+    @JsonProperty("isPublished")
+    public void setIsPublished(Boolean isPublished) {
+        this.isPublished = isPublished;
     }
 }

@@ -27,12 +27,19 @@ public class LessonController {
 
     private static final Logger logger = LoggerFactory.getLogger(LessonController.class);
 
-    // Existing endpoint (sirf URL ke liye)
+    private boolean isAuthorized(HttpServletRequest request) {
+        String role = (String) request.getAttribute("role");
+        if ("admin".equalsIgnoreCase(role) || "teacher".equalsIgnoreCase(role)) {
+            return true;
+        }
+        String uid = (String) request.getAttribute("uid");
+        return courseService.isTeacher(uid, request.getHeader("Authorization"));
+    }
+
     @PostMapping
     public ResponseEntity<?> createLesson(@RequestBody Lesson lesson, HttpServletRequest request) {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+            if (!isAuthorized(request)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can create lessons"));
             }
@@ -56,8 +63,7 @@ public class LessonController {
             HttpServletRequest request) {
 
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+            if (!isAuthorized(request)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins allowed"));
             }
@@ -111,8 +117,7 @@ public class LessonController {
     @PutMapping("/{lessonId}")
     public ResponseEntity<?> updateLesson(@PathVariable String lessonId, @RequestBody Lesson lesson, HttpServletRequest request) {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+            if (!isAuthorized(request)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can update lessons"));
             }
@@ -126,8 +131,7 @@ public class LessonController {
     @DeleteMapping("/{lessonId}")
     public ResponseEntity<?> deleteLesson(@PathVariable String lessonId, HttpServletRequest request) {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (!courseService.isTeacher(uid, request.getHeader("Authorization"))) {
+            if (!isAuthorized(request)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Only teachers or admins can delete lessons"));
             }

@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,12 +52,13 @@ public class QuizService {
     public List<Quiz> getQuizzesByLesson(String lessonId) throws Exception {
         try {
             Firestore db = FirestoreClient.getFirestore();
+            // Sort in memory to match LessonService and avoid a composite index requirement.
             List<Quiz> quizzes = db.collection(COLLECTION)
                     .whereEqualTo("lessonId", lessonId)
-                    .orderBy("orderNo")
                     .get()
                     .get()
                     .toObjects(Quiz.class);
+            quizzes.sort(Comparator.comparingInt(Quiz::getOrderNo));
 
             logger.info("Retrieved {} quizzes for lesson: {}", quizzes.size(), lessonId);
             return quizzes;

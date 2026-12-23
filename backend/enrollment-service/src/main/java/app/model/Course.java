@@ -2,13 +2,16 @@ package app.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import java.time.Instant;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class Course {
 
     private String id;
     private String teacherId;
+    private List<String> teacherIds;
     private String teacherName;
     private String title;
     private String description;
@@ -19,8 +22,11 @@ public class Course {
     private String category;
     private int duration;
     private String level;
+    private String format;
     private int totalClasses;
     private String modules;
+    @JsonProperty("isPublished")
+    private Boolean isPublished = Boolean.TRUE;
     private long createdAt;
     private long updatedAt;
 
@@ -35,6 +41,9 @@ public class Course {
 
     public String getTeacherId() { return teacherId; }
     public void setTeacherId(String teacherId) { this.teacherId = teacherId; }
+
+    public List<String> getTeacherIds() { return teacherIds; }
+    public void setTeacherIds(List<String> teacherIds) { this.teacherIds = teacherIds; }
 
     public String getTeacherName() { return teacherName; }
     public void setTeacherName(String teacherName) { this.teacherName = teacherName; }
@@ -66,11 +75,19 @@ public class Course {
     public String getLevel() { return level; }
     public void setLevel(String level) { this.level = level; }
 
+    public String getFormat() { return format; }
+    public void setFormat(String format) { this.format = format; }
+
     public int getTotalClasses() { return totalClasses; }
     public void setTotalClasses(int totalClasses) { this.totalClasses = totalClasses; }
 
     public String getModules() { return modules; }
     public void setModules(String modules) { this.modules = modules; }
+
+    @JsonProperty("isPublished")
+    public Boolean getIsPublished() { return isPublished; }
+    @JsonProperty("isPublished")
+    public void setIsPublished(Boolean isPublished) { this.isPublished = isPublished; }
 
     public long getCreatedAt() { return createdAt; }
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }

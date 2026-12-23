@@ -77,10 +77,21 @@ public class LessonService {
     }
 
     public String updateLesson(String lessonId, Lesson lesson) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        var docRef = db.collection(COLLECTION).document(lessonId);
+        Lesson existing = docRef.get().get().toObject(Lesson.class);
+        if (existing != null) {
+            if (lesson.getCreatedAt() == 0) lesson.setCreatedAt(existing.getCreatedAt());
+            if (lesson.getModuleId() == null || lesson.getModuleId().isEmpty()) lesson.setModuleId(existing.getModuleId());
+            if (lesson.getCourseId() == null || lesson.getCourseId().isEmpty()) lesson.setCourseId(existing.getCourseId());
+            if (lesson.getVideoFileUrl() == null) lesson.setVideoFileUrl(existing.getVideoFileUrl());
+            if (lesson.getVideoFileName() == null) lesson.setVideoFileName(existing.getVideoFileName());
+            if (lesson.getVideoFileSize() == null) lesson.setVideoFileSize(existing.getVideoFileSize());
+            if (lesson.getVideoContentType() == null) lesson.setVideoContentType(existing.getVideoContentType());
+        }
         lesson.setId(lessonId);
         lesson.setUpdatedAt(System.currentTimeMillis());
-        Firestore db = FirestoreClient.getFirestore();
-        db.collection(COLLECTION).document(lessonId).set(lesson).get();
+        docRef.set(lesson, com.google.cloud.firestore.SetOptions.merge()).get();
         return "Lesson updated successfully";
     }
 

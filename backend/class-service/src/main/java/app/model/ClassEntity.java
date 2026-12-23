@@ -7,11 +7,14 @@ public class ClassEntity {
     private String teacherId;
     private String courseId;
     private long scheduledAt;
-    private String status; // scheduled, completed, cancelled
+    private String status; // scheduled, completed, cancelled, absent, excused
   // ✅ Yeh 3 fields add karo
     private String title;
     private String startTime;
+    private String endTime;
     private String meetingLink;
+    private String notes;
+    private String reason;
 
     // 🔹 Default Constructor (IMPORTANT for Firestore)
     public ClassEntity() {
@@ -100,5 +103,29 @@ public class ClassEntity {
 
     public void setMeetingLink(String meetingLink) {
         this.meetingLink = meetingLink;
+    }
+
+    public String getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(String endTime) {
+        this.endTime = endTime;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
     }
 }

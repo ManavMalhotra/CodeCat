@@ -9,6 +9,7 @@ public class Enrollment {
     private String id;
     private String studentId;
     private String courseId;
+    private String teacherId;
     private Instant enrollmentDate = Instant.now();
     private long createdAt;
     private String status = "enrolled";
@@ -40,6 +41,9 @@ public class Enrollment {
 
     public String getCourseId() { return courseId; }
     public void setCourseId(String courseId) { this.courseId = courseId; }
+
+    public String getTeacherId() { return teacherId; }
+    public void setTeacherId(String teacherId) { this.teacherId = teacherId; }
 
     public Instant getEnrollmentDate() { return enrollmentDate; }
     public void setEnrollmentDate(Instant enrollmentDate) { this.enrollmentDate = enrollmentDate; }

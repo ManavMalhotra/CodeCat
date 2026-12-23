@@ -54,20 +54,48 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
             logger.info("Token verified for UID: {}", uid);
             request.setAttribute("uid", uid);
 
-            // ✅ Role fetch karo
-            try {
-                com.google.cloud.firestore.Firestore db = 
-                    com.google.firebase.cloud.FirestoreClient.getFirestore();
-                com.google.cloud.firestore.DocumentSnapshot userDoc = 
-                    db.collection("users").document(uid).get().get();
-                
-                if (userDoc.exists()) {
-                    String role = userDoc.getString("role");
-                    request.setAttribute("role", role);
-                    logger.info("Role set for UID: {} -> {}", uid, role);
+            String[] cached = userCache.get(uid);
+            boolean cacheValid = cached != null &&
+                (System.currentTimeMillis() - Long.parseLong(cached[2])) < CACHE_TTL;
+
+            if (cacheValid) {
+                if ("BLOCKED".equalsIgnoreCase(cached[1])) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\": \"Account is blocked\"}");
+                    return;
                 }
-            } catch (Exception roleEx) {
-                logger.warn("Could not fetch role for UID: {}", uid);
+                if (!cached[0].isEmpty()) {
+                    request.setAttribute("role", cached[0]);
+                }
+            } else {
+                try {
+                    com.google.cloud.firestore.Firestore db =
+                        com.google.firebase.cloud.FirestoreClient.getFirestore();
+                    com.google.cloud.firestore.DocumentSnapshot userDoc =
+                        db.collection("users").document(uid).get().get();
+
+                    if (userDoc.exists()) {
+                        String role = userDoc.getString("role");
+                        String status = userDoc.getString("status");
+                        userCache.put(uid, new String[]{
+                            role != null ? role : "",
+                            status != null ? status : "",
+                            String.valueOf(System.currentTimeMillis())
+                        });
+                        if ("BLOCKED".equalsIgnoreCase(status)) {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\": \"Account is blocked\"}");
+                            return;
+                        }
+                        if (role != null) {
+                            request.setAttribute("role", role);
+                        }
+                    }
+                } catch (Exception roleEx) {
+                    logger.warn("Could not fetch role for UID: {}", uid);
+                }
             }
 
         } catch (Exception e) {

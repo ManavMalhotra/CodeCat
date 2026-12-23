@@ -55,6 +55,41 @@ public class SubmissionController {
         }
     }
 
+    // Teacher/Admin reviews or grades a submission
+    @PutMapping("/{id}")
+    public ResponseEntity<?> reviewSubmission(@PathVariable String id,
+                                              @RequestBody Map<String, Object> body,
+                                              HttpServletRequest request) {
+        try {
+            String uid = (String) request.getAttribute("uid");
+            if (uid == null) return ResponseEntity.status(401).body("Unauthorized");
+            Object roleObj = request.getAttribute("role");
+            String role = roleObj != null ? roleObj.toString() : "";
+            if (!"teacher".equalsIgnoreCase(role) && !"admin".equalsIgnoreCase(role)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only teachers or admins can review submissions"));
+            }
+
+            String status = body.get("status") != null ? body.get("status").toString() : null;
+            String feedback = body.get("feedback") != null ? body.get("feedback").toString() : null;
+            Integer grade = null;
+            if (body.get("grade") instanceof Number num) {
+                grade = num.intValue();
+            } else if (body.get("grade") instanceof String s && !s.isBlank()) {
+                grade = Integer.parseInt(s.trim());
+            }
+
+            Submission updated = submissionService.reviewSubmission(id, status, feedback, grade);
+            if (updated == null) return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(updated);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Grade must be a number"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
     // ✅ Student apni submissions dekhe
     @GetMapping("/my")
     public ResponseEntity<?> getMySubmissions(HttpServletRequest request) {

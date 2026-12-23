@@ -13,7 +13,7 @@ public class Submission {
     private String submittedAt;
     private String status; // submitted, reviewed, graded
     private String feedback;
-    private int grade;
+    private Integer grade;
     private long createdAt;
 
     public Submission() {
@@ -30,7 +30,7 @@ public class Submission {
     public String getSubmittedAt() { return submittedAt; }
     public String getStatus() { return status; }
     public String getFeedback() { return feedback; }
-    public int getGrade() { return grade; }
+    public Integer getGrade() { return grade; }
     public long getCreatedAt() { return createdAt; }
 
     // Setters
@@ -42,6 +42,6 @@ public class Submission {
     public void setSubmittedAt(String submittedAt) { this.submittedAt = submittedAt; }
     public void setStatus(String status) { this.status = status; }
     public void setFeedback(String feedback) { this.feedback = feedback; }
-    public void setGrade(int grade) { this.grade = grade; }
+    public void setGrade(Integer grade) { this.grade = grade; }
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
 }

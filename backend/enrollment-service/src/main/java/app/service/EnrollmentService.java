@@ -197,16 +197,26 @@ public class EnrollmentService {
             return new ArrayList<>();
         }
 
-        // Fetch all courses in a single batch query (Firestore's whereIn supports up to 10 IDs)
-        // For more than 10 IDs, multiple queries or a different strategy would be needed.
-        // Assuming for now that the number of unique courses for a student is generally small.
-        List<Course> courses = db.collection("courses")
-                                 .whereIn("id", courseIds) // Assuming 'id' field exists in Course documents
-                                 .get().get().getDocuments()
-                                 .stream()
-                                 .map(doc -> doc.toObject(Course.class))
-                                 .filter(java.util.Objects::nonNull)
-                                 .toList();
+        // Fetch course documents by ID in batches (avoids whereIn 10/30 limit and missing internal id field).
+        List<com.google.cloud.firestore.DocumentReference> refs = courseIds.stream()
+                .map(id -> db.collection("courses").document(id))
+                .toList();
+        List<Course> courses = new ArrayList<>();
+        for (int i = 0; i < refs.size(); i += 100) {
+            List<com.google.cloud.firestore.DocumentReference> batch =
+                    refs.subList(i, Math.min(i + 100, refs.size()));
+            for (var doc : db.getAll(batch.toArray(new com.google.cloud.firestore.DocumentReference[0])).get()) {
+                if (doc.exists()) {
+                    Course course = doc.toObject(Course.class);
+                    if (course != null) {
+                        if (course.getId() == null || course.getId().isEmpty()) {
+                            course.setId(doc.getId());
+                        }
+                        courses.add(course);
+                    }
+                }
+            }
+        }
 
         return courses;
     }
@@ -246,6 +256,10 @@ public class EnrollmentService {
 
     // ==================== ADMIN ENROLL (bypass token user validation) ====================
     public Enrollment enrollAsAdmin(String studentId, String courseId) throws Exception {
+        return enrollAsAdmin(studentId, courseId, null);
+    }
+
+    public Enrollment enrollAsAdmin(String studentId, String courseId, String teacherId) throws Exception {
         Firestore db = FirestoreClient.getFirestore();
 
         logger.info("Admin enrollment: studentId={}, courseId={}", studentId, courseId);
@@ -320,6 +334,9 @@ public class EnrollmentService {
             enrollment.setId(UUID.randomUUID().toString());
             enrollment.setStudentId(studentId);
             enrollment.setCourseId(courseId);
+            if (teacherId != null && !teacherId.isBlank()) {
+                enrollment.setTeacherId(teacherId.trim());
+            }
             enrollment.setPaymentStatus("paid");
             enrollment.setStatus("enrolled");
             enrollment.setCreatedAt(System.currentTimeMillis());
@@ -335,6 +352,26 @@ public class EnrollmentService {
             logger.error("Failed to save enrollment: {}", e.getMessage());
             throw new RuntimeException("Failed to save enrollment: " + e.getMessage());
         }
+    }
+
+    // ==================== ASSIGN TEACHER TO ENROLLMENT ====================
+    public Enrollment assignTeacher(String enrollmentId, String teacherId) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        var docRef = db.collection(COLLECTION).document(enrollmentId);
+        var doc = docRef.get().get();
+        if (!doc.exists()) {
+            return null;
+        }
+        String cleanTeacherId = (teacherId != null && !teacherId.isBlank()) ? teacherId.trim() : null;
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("teacherId", cleanTeacherId);
+        docRef.set(updates, com.google.cloud.firestore.SetOptions.merge()).get();
+
+        Enrollment updated = docRef.get().get().toObject(Enrollment.class);
+        if (updated != null && (updated.getId() == null || updated.getId().isEmpty())) {
+            updated.setId(enrollmentId);
+        }
+        return updated;
     }
 
     // ==================== BROWSE ALL ACTIVE COURSES ====================

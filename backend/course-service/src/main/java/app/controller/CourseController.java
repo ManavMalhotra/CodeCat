@@ -140,6 +140,38 @@ public class CourseController {
         }
     }
 
+    @PatchMapping("/courses/{id}/status")
+    public ResponseEntity<?> updateCourseStatus(@PathVariable String id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        try {
+            String uid = (String) request.getAttribute("uid");
+            String role = (String) request.getAttribute("role");
+            String token = request.getHeader("Authorization");
+
+            boolean isAuthorized = "admin".equalsIgnoreCase(role) ||
+                    "teacher".equalsIgnoreCase(role) ||
+                    courseService.isTeacher(uid, token);
+            if (!isAuthorized) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only teachers or admins can update course status"));
+            }
+
+            Object flag = body.get("isPublished");
+            boolean published = flag instanceof Boolean b ? b : Boolean.parseBoolean(String.valueOf(flag));
+            String result = courseService.updateCourseStatus(id, published);
+            if (result == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Course not found"));
+            }
+            return ResponseEntity.ok(Map.of("success", result, "courseId", id, "isPublished", published));
+        } catch (Exception e) {
+            logger.error("Error updating course status {}: {}", id, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to update course status: " + e.getMessage()));
+        }
+    }
+
     @DeleteMapping("/courses/{id}")
     public ResponseEntity<?> deleteCourse(@PathVariable String id,
             HttpServletRequest request) {

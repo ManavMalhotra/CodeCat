@@ -143,7 +143,7 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
         }
 
         // ✅ Direct enrollment - request create kiye bina
-        Enrollment enrollment = enrollmentService.enrollAsAdmin(req.getStudentId(), req.getCourseId());
+        Enrollment enrollment = enrollmentService.enrollAsAdmin(req.getStudentId(), req.getCourseId(), req.getTeacherId());
         return ResponseEntity.ok(enrollment);
         
     } catch (RuntimeException re) {
@@ -153,6 +153,27 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
                 .body("Failed to enroll: " + e.getMessage());
     }
 }
+
+    @PutMapping("/enrollments/{id}/teacher")
+    public ResponseEntity<?> assignTeacherToEnrollment(@PathVariable String id,
+                                                       @RequestBody Map<String, String> body,
+                                                       HttpServletRequest request) {
+        try {
+            String adminUid = (String) request.getAttribute("uid");
+            String role = (String) request.getAttribute("role");
+            if (adminUid == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+            if (!"admin".equalsIgnoreCase(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Admin only");
+
+            String teacherId = body != null ? body.get("teacherId") : null;
+            Enrollment updated = enrollmentService.assignTeacher(id, teacherId);
+            if (updated == null) return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            logger.error("Failed to assign teacher to enrollment {}", id, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to assign teacher: " + e.getMessage());
+        }
+    }
     @PostMapping("/enrollment-requests")
     public ResponseEntity<?> createEnrollmentRequest(@RequestBody EnrollmentRequest req, HttpServletRequest request) {
         try {

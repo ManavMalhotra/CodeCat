@@ -45,6 +45,30 @@ public class SubmissionService {
                 .get().get().toObjects(Submission.class);
     }
 
+    // Review / grade submission
+    public Submission reviewSubmission(String id, String status, String feedback, Integer grade) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        var ref = db.collection(COLLECTION).document(id);
+        var doc = ref.get().get();
+        if (!doc.exists()) return null;
+
+        Submission existing = doc.toObject(Submission.class);
+        if (existing == null) return null;
+        if (existing.getId() == null || existing.getId().isEmpty()) existing.setId(id);
+
+        if (feedback != null) existing.setFeedback(feedback.trim());
+        if (grade != null) existing.setGrade(grade);
+        if (status != null && !status.isBlank()) {
+            existing.setStatus(status.trim().toLowerCase());
+        } else {
+            existing.setStatus(grade != null ? "graded" : "reviewed");
+        }
+
+        ref.set(existing).get();
+        logger.info("Submission reviewed: {}", id);
+        return existing;
+    }
+
     // ✅ Check already submitted
     public boolean isAlreadySubmitted(String assignmentId, String studentId) throws Exception {
         Firestore db = FirestoreClient.getFirestore();

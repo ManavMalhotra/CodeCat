@@ -8,6 +8,7 @@ public class EnrollmentRequest {
     private String id;
     private String studentId;
     private String courseId;
+    private String teacherId;
     private String message;
     private String status = "pending"; // pending, approved, rejected
     private long createdAt;
@@ -26,6 +27,9 @@ public class EnrollmentRequest {
 
     public String getCourseId() { return courseId; }
     public void setCourseId(String courseId) { this.courseId = courseId; }
+
+    public String getTeacherId() { return teacherId; }
+    public void setTeacherId(String teacherId) { this.teacherId = teacherId; }
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }

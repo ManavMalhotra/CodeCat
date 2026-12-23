@@ -59,6 +59,26 @@ public class CourseService {
         }
     }
 
+    private void syncTeacherAssignments(Course course) {
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        if (course.getTeacherId() != null && !course.getTeacherId().isBlank()) {
+            String primary = course.getTeacherId().trim();
+            course.setTeacherId(primary);
+            ids.add(primary);
+        }
+        if (course.getTeacherIds() != null) {
+            for (String tid : course.getTeacherIds()) {
+                if (tid != null && !tid.isBlank()) {
+                    ids.add(tid.trim());
+                }
+            }
+        }
+        if ((course.getTeacherId() == null || course.getTeacherId().isBlank()) && !ids.isEmpty()) {
+            course.setTeacherId(ids.iterator().next());
+        }
+        course.setTeacherIds(new java.util.ArrayList<>(ids));
+    }
+
     // ==================== COURSE CRUD ====================
     public String createCourse(Course course) throws Exception {
         try {
@@ -70,6 +90,7 @@ public class CourseService {
             if (course.getMaxStudents() > 120) {
                 course.setMaxStudents(120);
             }
+            syncTeacherAssignments(course);
 
             Firestore db = FirestoreClient.getFirestore();
             db.collection(COLLECTION).document(course.getId()).set(course).get();
@@ -87,10 +108,23 @@ public class CourseService {
             if (course.getMaxStudents() > 120) {
                 course.setMaxStudents(120);
             }
+            Course existing = getCourseById(courseId);
+            if (existing != null) {
+                if (course.getId() == null || course.getId().isEmpty()) {
+                    course.setId(courseId);
+                }
+                if (course.getCreatedAt() == 0) {
+                    course.setCreatedAt(existing.getCreatedAt());
+                }
+                if (course.getIsPublished() == null) {
+                    course.setIsPublished(existing.getIsPublished());
+                }
+            }
+            syncTeacherAssignments(course);
             course.setUpdatedAt(System.currentTimeMillis());
 
             Firestore db = FirestoreClient.getFirestore();
-            db.collection(COLLECTION).document(courseId).set(course).get();
+            db.collection(COLLECTION).document(courseId).set(course, com.google.cloud.firestore.SetOptions.merge()).get();
 
             logger.info("Course updated successfully: {}", courseId);
             return "Course updated successfully";
@@ -98,6 +132,16 @@ public class CourseService {
             logger.error("Error updating course {}: {}", courseId, e.getMessage(), e);
             throw new Exception("Failed to update course", e);
         }
+    }
+
+    public String updateCourseStatus(String courseId, boolean isPublished) throws Exception {
+        Firestore db = FirestoreClient.getFirestore();
+        Course existing = getCourseById(courseId);
+        if (existing == null) return null;
+        existing.setIsPublished(isPublished);
+        existing.setUpdatedAt(System.currentTimeMillis());
+        db.collection(COLLECTION).document(courseId).set(existing).get();
+        return "Course status updated";
     }
 
     public String deleteCourse(String courseId) throws Exception {
