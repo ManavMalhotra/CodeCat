@@ -1,50 +1,62 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import Layout from '../../components/Layout';
-import { getMyCourses, createSupportTicket } from '../../services/api';
-import { Modal, CardSkeleton, EmptyState } from '../../components/ui';
+import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import toast from 'react-hot-toast';
-import { NotebookPen, NotebookTextIcon, Check } from 'lucide-react';
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Check, Headphones, User, Clock, Video, ArrowRight } from "lucide-react";
+import toast from "react-hot-toast";
+import Layout from "@/components/Layout";
+import ProgressBar from "@/components/ProgressBar";
+import { Badge, CardSkeleton, EmptyState, Modal } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { usePlatformConfig } from "@/context/PlatformConfigContext";
+import { getMyCourses, createSupportTicket } from "@/services/api";
+import { queryKeys } from "@/lib/queryClient";
+import { fetchCourseProgressMap } from "@/lib/queries";
+
 export default function MyCoursesPage() {
+  const { user } = useAuth();
+  const { formatMoney } = usePlatformConfig();
   const router = useRouter();
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showTicketModal, setShowTicketModal] = useState(false);
-  const [ticketForm, setTicketForm] = useState({ subject: "", message: "" });
+  const queryClient = useQueryClient();
+
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [showCourseDetail, setShowCourseDetail] = useState(false);
+  const [showTicketModal, setShowTicketModal] = useState(false);
+  const [ticketForm, setTicketForm] = useState({ subject: "", message: "" });
   const [submittingTicket, setSubmittingTicket] = useState(false);
 
-  useEffect(() => {
-    fetchMyCourses();
-  }, []);
+  const coursesQ = useQuery({
+    queryKey: queryKeys.myCourses(user?.uid),
+    enabled: Boolean(user?.uid),
+    queryFn: () => getMyCourses().then((r) => r.data || []),
+  });
+  const courses = coursesQ.data || [];
+  const courseIdsKey = courses.map((c) => c.id).join(",");
 
-  const fetchMyCourses = async () => {
-    try {
-      const res = await getMyCourses();
-      setCourses(res.data || []);
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to load your courses");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const progressQ = useQuery({
+    queryKey: queryKeys.courseProgressMap(user?.uid, courseIdsKey),
+    enabled: Boolean(user?.uid) && courses.length > 0,
+    queryFn: () => fetchCourseProgressMap(queryClient, user.uid, courses),
+  });
+  const progressMap = progressQ.data || {};
+  const loading = coursesQ.isLoading;
 
   const handleSubmitTicket = async (e) => {
     e.preventDefault();
     if (!ticketForm.subject.trim() || !ticketForm.message.trim()) {
-      return toast.error("Please fill in all fields");
+      toast.error("Please fill in both subject and message");
+      return;
     }
     setSubmittingTicket(true);
     try {
       await createSupportTicket({
-        ...ticketForm,
+        subject: ticketForm.subject.trim(),
+        message: ticketForm.message.trim(),
         courseId: selectedCourse?.id,
       });
-      toast.success("Support ticket submitted successfully!");
+      toast.success("Support ticket submitted");
       setTicketForm({ subject: "", message: "" });
       setShowTicketModal(false);
     } catch (err) {
@@ -56,43 +68,112 @@ export default function MyCoursesPage() {
 
   return (
     <Layout
-      title="My Enrolled Courses"
-      subtitle={`${courses.length} course${courses.length !== 1 ? "s" : ""} in progress`}
+      title="My courses"
+      subtitle={`${courses.length} enrolled ${courses.length === 1 ? "course" : "courses"}`}
+      actions={
+        <Link href="/student/courses" className="btn-secondary">
+          Browse more courses
+        </Link>
+      }
     >
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : courses.length === 0 ? (
-        <EmptyState
-          icon={<NotebookTextIcon />}
-          title="No courses enrolled yet"
-          description="Start exploring and enroll in a course to begin your learning journey"
-        >
-          <button
-            onClick={() => router.push("/student/courses")}
-            className="btn-primary mt-6"
-          >
-            Browse Courses →
-          </button>
-        </EmptyState>
+        <div className="surface-card">
+          <EmptyState
+            icon={<BookOpen />}
+            title="No enrolled courses yet"
+            description="Browse the catalog and request enrollment to begin learning."
+            action={
+              <Link href="/student/courses" className="btn-primary">
+                Browse courses
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            }
+          />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map((course) => (
-            <EnrolledCourseCard
-              key={course.id}
-              course={course}
-              onStartLearning={() => router.push(`/course-learning/${course.id}`)}
-              onViewDetails={() => {
-                setSelectedCourse(course);
-                setShowCourseDetail(true);
-              }}
-              onRaiseTicket={() => {
-                setSelectedCourse(course);
-                setShowTicketModal(true);
-              }}
-            />
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {courses.map((course) => {
+            const p = progressMap[course.id];
+            const pct = Math.round(p?.progressPercentage || 0);
+            return (
+              <article key={course.id} className="surface-card flex flex-col overflow-hidden">
+                <div className="p-5 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <span className="w-10 h-10 rounded-xl bg-[#EAF4EC] text-[#166534] border border-[#BBF7D0] flex items-center justify-center shrink-0">
+                      <BookOpen className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {course.format === "text" && <Badge variant="info">Text course</Badge>}
+                      <Badge variant={pct >= 100 ? "completed" : "active"}>
+                        {pct >= 100 ? "Completed" : "Enrolled"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <h2 className="text-[15.5px] font-semibold text-[#1F1B18] leading-snug line-clamp-2">
+                    {course.title}
+                  </h2>
+                  {course.teacherName && (
+                    <p className="text-xs text-[#665E57] mt-1 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{course.teacherName}</span>
+                    </p>
+                  )}
+
+                  <p className="text-sm text-[#524B45] leading-relaxed mt-3 line-clamp-2 flex-1">
+                    {course.description || "Open course to view lessons and assignments."}
+                  </p>
+
+                  <div className="mt-4 pt-4 border-t border-[#EFE9E0]">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="text-[#665E57]">
+                        {p?.totalLessons
+                          ? `${p.completedLessons} of ${p.totalLessons} lessons`
+                          : "Progress"}
+                      </span>
+                      <span className="font-semibold text-[#1F1B18] tabular-nums">{pct}%</span>
+                    </div>
+                    <ProgressBar progress={pct} label={`${course.title} progress`} />
+                  </div>
+                </div>
+
+                <div className="px-5 py-3.5 bg-[#FAF7F2] border-t border-[#EFE9E0] flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/course-learning/${course.id}`)}
+                    className="btn-primary flex-1 justify-center"
+                  >
+                    {pct >= 100 ? "Review" : "Continue"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCourse(course);
+                      setShowCourseDetail(true);
+                    }}
+                    className="btn-secondary justify-center"
+                  >
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Get help with ${course.title}`}
+                    onClick={() => {
+                      setSelectedCourse(course);
+                      setShowTicketModal(true);
+                    }}
+                    className="w-10 h-10 rounded-xl border border-[#D9CFC2] bg-white hover:bg-[#FAF7F2] text-[#524B45] inline-flex items-center justify-center shrink-0"
+                  >
+                    <Headphones className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -100,96 +181,85 @@ export default function MyCoursesPage() {
       <Modal
         isOpen={showCourseDetail}
         onClose={() => setShowCourseDetail(false)}
-        title={selectedCourse?.title || "Course Details"}
+        title={selectedCourse?.title || "Course details"}
+        subtitle={selectedCourse?.teacherName ? `Instructor: ${selectedCourse.teacherName}` : undefined}
       >
         {selectedCourse && (
-          <div className="space-y-6">
-            {/* Header */}
-            <div className="w-full h-32 rounded-xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-surface-border flex items-center justify-center text-5xl">
-              <Check />
-            </div>
-
-            {/* Course Title & Instructor */}
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-lg">
-                  Enrolled
-                </span>
+          <div className="space-y-5">
+            <Badge variant="success">Enrolled</Badge>
+            <p className="text-sm text-[#524B45] leading-relaxed">
+              {selectedCourse.description || "No description provided."}
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                <div className="text-[11px] text-[#665E57]">Price</div>
+                <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                  {selectedCourse.price > 0 ? formatMoney(selectedCourse.price) : "Free"}
+                </div>
               </div>
-              <h3 className="text-2xl font-display font-bold text-light-text mb-2">
-                {selectedCourse.title}
-              </h3>
-              {selectedCourse.teacherName && (
-                <p className="text-light-text-secondary text-sm">
-                  <NotebookPen className="inline-block mr-2" /> Instructor: <span className="text-light-text font-semibold">{selectedCourse.teacherName}</span>
-                </p>
-              )}
-            </div>
-
-            {/* Description */}
-            <div>
-              <p className="text-light-text-secondary text-sm leading-relaxed">
-                {selectedCourse.description || "No description provided."}
-              </p>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-light-hover/50 border border-light-border">
-              <div>
-                <div className="text-xs text-light-text-secondary mb-1 font-semibold">Price</div>
-                <div className="text-xl font-bold text-emerald-700">₹{selectedCourse.price}</div>
-              </div>
-              {selectedCourse.duration && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Duration</div>
-                  <div className="text-xl font-bold text-cyan-400">{selectedCourse.duration}h</div>
+              {selectedCourse.duration > 0 && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                  <div className="text-[11px] text-[#665E57] flex items-center gap-1">
+                    <Clock className="w-3 h-3" aria-hidden="true" /> Duration
+                  </div>
+                  <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                    {selectedCourse.duration} hrs
+                  </div>
                 </div>
               )}
-              {selectedCourse.totalClasses && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Classes</div>
-                  <div className="text-xl font-bold text-brand-700">{selectedCourse.totalClasses}</div>
-                </div>
-              )}
-              {selectedCourse.level && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Level</div>
-                  <div className="text-xl font-bold text-amber-700">{selectedCourse.level}</div>
+              {selectedCourse.totalClasses > 0 && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                  <div className="text-[11px] text-[#665E57] flex items-center gap-1">
+                    <Video className="w-3 h-3" aria-hidden="true" /> Classes
+                  </div>
+                  <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                    {selectedCourse.totalClasses}
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Modules */}
             {selectedCourse.modules && (
               <div>
-                <h4 className="text-sm font-semibold text-light-text mb-3">📖 Course Modules</h4>
-                <div className="space-y-2">
-                  {(typeof selectedCourse.modules === 'string'
-                    ? selectedCourse.modules.split(',')
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#665E57] mb-2.5">
+                  Course modules
+                </h3>
+                <ul className="space-y-2">
+                  {(typeof selectedCourse.modules === "string"
+                    ? selectedCourse.modules.split(",")
                     : selectedCourse.modules
-                  ).map((module, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-emerald-50 border border-emerald-500/20 hover:border-emerald-500/40 transition-colors"
-                    >
-                      <span className="text-emerald-700 font-bold">✓</span>
-                      <span className="text-light-text-secondary text-sm">{module.trim()}</span>
-                    </div>
-                  ))}
-                </div>
+                  )
+                    .map((m) => String(m).trim())
+                    .filter(Boolean)
+                    .map((mod, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#EAF4EC] border border-[#BBF7D0] text-sm text-[#166534]"
+                      >
+                        <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{mod}</span>
+                      </li>
+                    ))}
+                </ul>
               </div>
             )}
 
-            {/* Action Button */}
-            <button
-              onClick={() => {
-                setShowCourseDetail(false);
-                router.push(`/course-learning/${selectedCourse.id}`);
-              }}
-              className="btn-primary w-full py-3"
-            >
-              Continue Learning →
-            </button>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button type="button" onClick={() => setShowCourseDetail(false)} className="btn-ghost">
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = selectedCourse.id;
+                  setShowCourseDetail(false);
+                  router.push(`/course-learning/${id}`);
+                }}
+                className="btn-primary"
+              >
+                Continue learning
+              </button>
+            </div>
           </div>
         )}
       </Modal>
@@ -201,166 +271,55 @@ export default function MyCoursesPage() {
           setShowTicketModal(false);
           setTicketForm({ subject: "", message: "" });
         }}
-        title={`Support Ticket: ${selectedCourse?.title || "Course"}`}
+        title="Ask for help"
+        subtitle={selectedCourse?.title}
       >
-        <form onSubmit={handleSubmitTicket} className="space-y-5">
+        <form onSubmit={handleSubmitTicket} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-light-text-secondary mb-2">
+            <label htmlFor="ticket-subject" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
               Subject
             </label>
             <input
+              id="ticket-subject"
               type="text"
               value={ticketForm.subject}
-              onChange={(e) => setTicketForm(s => ({ ...s, subject: e.target.value }))}
-              placeholder="e.g., Technical issue with Module 2"
-              className="input-field w-full"
+              onChange={(e) => setTicketForm((s) => ({ ...s, subject: e.target.value }))}
+              placeholder="e.g., Need help with Module 2 video"
+              className="input-field"
+              required
             />
           </div>
-
           <div>
-            <label className="block text-sm font-semibold text-light-text-secondary mb-2">
+            <label htmlFor="ticket-message" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
               Message
             </label>
             <textarea
+              id="ticket-message"
               value={ticketForm.message}
-              onChange={(e) => setTicketForm(s => ({ ...s, message: e.target.value }))}
-              placeholder="Describe your issue in detail..."
-              rows={5}
-              className="input-field w-full resize-none"
+              onChange={(e) => setTicketForm((s) => ({ ...s, message: e.target.value }))}
+              placeholder="Describe the issue..."
+              rows={4}
+              className="input-field resize-none"
+              required
             />
           </div>
-
-          <div className="flex gap-3 pt-4">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => {
                 setShowTicketModal(false);
                 setTicketForm({ subject: "", message: "" });
               }}
-              className="flex-1 btn-ghost"
+              className="btn-ghost"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submittingTicket}
-              className="flex-1 btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {submittingTicket ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Submitting...
-                </>
-              ) : (
-                "Submit Ticket"
-              )}
+            <button type="submit" disabled={submittingTicket} className="btn-primary">
+              {submittingTicket ? "Submitting..." : "Submit ticket"}
             </button>
           </div>
         </form>
       </Modal>
     </Layout>
-  );
-}
-
-// Enrolled Course Card Component
-function EnrolledCourseCard({ course, onStartLearning, onViewDetails, onRaiseTicket }) {
-  const progressPercent = Math.floor(Math.random() * 100); // Placeholder - should come from API
-
-  const colors = [
-    "from-emerald-500/20 to-teal-500/10",
-    "from-cyan-500/20 to-blue-500/10",
-    "from-violet-500/20 to-purple-500/10",
-    "from-pink-500/20 to-rose-500/10",
-  ];
-  const colorIdx = course.title?.charCodeAt(0) % colors.length || 0;
-  const bgColor = colors[colorIdx];
-
-  return (
-    <div className="glass-card overflow-hidden group hover:border-brand-500/30 animate-fade-in transition-all duration-300 flex flex-col h-full">
-      {/* Course Header */}
-      <div className={`h-28 bg-gradient-to-br ${bgColor} flex items-center justify-center text-4xl relative overflow-hidden`}>
-        <div className="absolute inset-0 bg-mesh-gradient opacity-10" />
-        <span className="relative"><NotebookTextIcon /></span>
-      </div>
-
-      {/* Course Content */}
-      <div className="p-5 flex flex-col flex-1">
-        {/* Title & Status */}
-        <div className="mb-3">
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <h3 className="font-display font-semibold text-light-text text-base line-clamp-2 group-hover:text-brand-700 transition-colors flex-1">
-              {course.title}
-            </h3>
-            <span className="px-2 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded whitespace-nowrap">
-              Enrolled
-            </span>
-          </div>
-          {course.teacherName && (
-            <p className="text-light-text-secondary text-xs">👨‍🏫 {course.teacherName}</p>
-          )}
-        </div>
-
-        {/* Description */}
-        <p className="text-light-text-secondary text-xs leading-relaxed mb-4 line-clamp-2 flex-1">
-          {course.description || "No description"}
-        </p>
-
-        {/* Progress Bar */}
-        <div className="mb-4 pb-4 border-b border-light-border/50">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-light-text-secondary">Progress</span>
-            <span className="text-xs text-brand-700 font-bold">{progressPercent}%</span>
-          </div>
-          <div className="w-full h-2 bg-light-hover rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-brand-500 to-brand-400 rounded-full transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 mb-4 text-xs text-center">
-          {course.totalClasses && (
-            <div>
-              <div className="font-bold text-brand-700">{course.totalClasses}</div>
-              <div className="text-light-text-secondary">Classes</div>
-            </div>
-          )}
-          {course.duration && (
-            <div>
-              <div className="font-bold text-cyan-400">{course.duration}h</div>
-              <div className="text-light-text-secondary">Duration</div>
-            </div>
-          )}
-          <div>
-            <div className="font-bold text-emerald-700">₹{course.price}</div>
-            <div className="text-light-text-secondary">Price</div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2">
-          <button
-            onClick={onStartLearning}
-            className="flex-1 bg-brand-500/20 hover:bg-brand-500 text-brand-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
-          >
-            Learn
-          </button>
-          <button
-            onClick={onViewDetails}
-            className="flex-1 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
-          >
-            Details
-          </button>
-          <button
-            onClick={onRaiseTicket}
-            className="flex-1 bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-xs transition-all duration-200"
-          >
-            Support
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

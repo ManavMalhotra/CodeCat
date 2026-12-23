@@ -1,107 +1,164 @@
+"use client";
+
 import React, { useState, useEffect } from "react";
-import { getLessonsByModule } from "../services/api"; // अगर यह src/components में है, तो ../services/api सही है
-import toast from "react-hot-toast";
-import { Activity, ChartColumn, File, VideoIcon, ArrowBigDownIcon, NotebookPen } from "lucide-react";
+import { BookOpen, BookText, CheckCircle2, ChevronDown, FileText, Video } from "lucide-react";
+
 const ModuleSidebar = ({
-  modules,
+  modules = [],
+  lessonsByModule = {},
   selectedModule,
+  selectedLesson,
+  completedLessonIds = [],
   onSelectModule,
   onSelectLesson,
 }) => {
   const [expandedModule, setExpandedModule] = useState(null);
-  const [moduleLessons, setModuleLessons] = useState({});
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    if (selectedModule) {
+    if (selectedModule?.id) {
       setExpandedModule(selectedModule.id);
-      loadLessons(selectedModule.id);
     }
-  }, [selectedModule]);
+  }, [selectedModule?.id]);
 
-  const loadLessons = async (moduleId) => {
-    try {
-      if (moduleLessons[moduleId]) return;
+  const totalLessons = Object.values(lessonsByModule).flat().length;
+  const doneCount = completedLessonIds.length;
 
-      const res = await getLessonsByModule(moduleId);
-      setModuleLessons((prev) => ({
-        ...prev,
-        [moduleId]: res.data || [],
-      }));
-    } catch (error) {
-      toast.error("Failed to load lessons");
-    }
+  const renderLessonIcon = (lesson, done) => {
+    if (done) return <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />;
+    const type = String(lesson.type || "").toUpperCase();
+    if (type === "TEXT") return <BookText className="w-4 h-4 text-[#3730A3] shrink-0" aria-hidden="true" />;
+    if (type === "PDF") return <FileText className="w-4 h-4 text-[#9A3412] shrink-0" aria-hidden="true" />;
+    return <Video className="w-4 h-4 text-[#665E57] shrink-0" aria-hidden="true" />;
   };
 
-  const handleModuleClick = async (module) => {
-    onSelectModule(module);
-    setExpandedModule(module.id);
-    await loadLessons(module.id);
+  const renderContent = () => (
+    <div className="p-2.5 space-y-1.5">
+      {modules.length === 0 ? (
+        <p className="text-xs text-[#665E57] p-3">No modules added yet.</p>
+      ) : (
+        modules.map((mod, mIdx) => {
+          const isExpanded = expandedModule === mod.id;
+          const isSelected = selectedModule?.id === mod.id;
+          const lessons = lessonsByModule[mod.id] || [];
+          const modDone = lessons.filter((l) => completedLessonIds.includes(l.id)).length;
 
-    // Auto-select first lesson
-    if (moduleLessons[module.id] && moduleLessons[module.id].length > 0) {
-      onSelectLesson(moduleLessons[module.id][0]);
-    }
-  };
+          return (
+            <div key={mod.id} className="rounded-xl overflow-hidden border border-[#EFE9E0]">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectModule?.(mod);
+                  setExpandedModule((prev) => (prev === mod.id ? null : mod.id));
+                }}
+                aria-expanded={isExpanded}
+                className={`w-full text-left px-3.5 py-3 flex items-center justify-between gap-2 transition-colors ${
+                  isSelected ? "bg-[#FFF0E5] text-[#9A3412]" : "bg-[#FAF7F2] text-[#1F1B18] hover:bg-[#F3EFEA]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide opacity-70">
+                    Module {mIdx + 1}
+                  </p>
+                  <p className="text-xs font-semibold truncate">{mod.title}</p>
+                  {lessons.length > 0 && (
+                    <p className="text-[11px] text-[#665E57] tabular-nums mt-0.5">
+                      {modDone}/{lessons.length} done
+                    </p>
+                  )}
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
 
-  const handleLessonClick = (lesson) => {
-    onSelectLesson(lesson);
-  };
+              {isExpanded && (
+                <div className="bg-white divide-y divide-[#F0EBE2]">
+                  {lessons.length === 0 ? (
+                    <p className="text-xs text-[#665E57] px-3.5 py-2.5">No lessons yet.</p>
+                  ) : (
+                    lessons.map((lesson) => {
+                      const active = selectedLesson?.id === lesson.id;
+                      const done = completedLessonIds.includes(lesson.id);
+                      const tLabel = String(lesson.type || "").toUpperCase() === "TEXT"
+                        ? "Read"
+                        : String(lesson.type || "").toUpperCase() === "PDF"
+                          ? "PDF"
+                          : "Video";
+                      return (
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectModule?.(mod);
+                            onSelectLesson?.(lesson);
+                            setMobileOpen(false);
+                          }}
+                          className={`w-full text-left px-3.5 py-3 flex items-center gap-2.5 transition-colors ${
+                            active
+                              ? "bg-[#FAF7F2] text-[#9A3412] border-l-2 border-[#C2410C]"
+                              : "text-[#524B45] hover:bg-[#FAF7F2]"
+                          }`}
+                        >
+                          {renderLessonIcon(lesson, done)}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium truncate">{lesson.title}</p>
+                            <p className="text-[11px] text-[#665E57] tabular-nums mt-0.5">
+                              {tLabel}{lesson.duration > 0 ? ` · ${lesson.duration} min` : ""}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
 
   return (
-    <div className="w-72 bg-light-card text-light-text shadow-lg overflow-y-auto border-r border-light-border">
-      <div className="p-4 border-b border-light-border">
-        <h2 className="text-xl font-bold"><NotebookPen /> Course Content</h2>
+    <aside className="w-full lg:w-[296px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-[#E6DFD5] flex flex-col">
+      {/* Mobile collapsible header */}
+      <button
+        type="button"
+        onClick={() => setMobileOpen((v) => !v)}
+        aria-expanded={mobileOpen}
+        className="lg:hidden w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left bg-white hover:bg-[#FAF7F2] transition-colors"
+      >
+        <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#1F1B18]">
+          <BookOpen className="w-4 h-4 text-[#C2410C]" aria-hidden="true" />
+          Course outline
+          <span className="text-xs font-medium text-[#665E57] tabular-nums">
+            ({doneCount}/{totalLessons})
+          </span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#524B45] transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {/* Desktop static header */}
+      <div className="hidden lg:flex px-4 py-3.5 border-b border-[#EFE9E0] items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2">
+          <BookOpen className="w-4 h-4 text-[#C2410C]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-[#1F1B18]">Course outline</h2>
+        </span>
+        <span className="text-xs text-[#665E57] tabular-nums">
+          {doneCount}/{totalLessons}
+        </span>
       </div>
 
-      <div className="p-2">
-        {modules.map((module) => (
-          <div key={module.id} className="mb-2">
-            {/* Module Header */}
-            <button
-              onClick={() => handleModuleClick(module)}
-              className={`w-full text-left px-4 py-3 rounded-lg transition-all transform hover:scale-[1.01] ${selectedModule?.id === module.id
-                ? "bg-brand-500 text-white font-semibold"
-                : "hover:bg-light-hover"
-                }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg"><File /></span>
-                  <div>
-                    <p className="font-semibold">{module.title}</p>
-                    <p className="text-xs text-slate-400">{module.description}</p>
-                  </div>
-                </div>
-                <span className={`transition ${expandedModule === module.id ? "rotate-180" : ""}`}>
-                  <ArrowBigDownIcon />
-                </span>
-              </div>
-            </button>
-
-            {/* Lessons List */}
-            {expandedModule === module.id && (
-              <div className="ml-4 mt-2 bg-light-hover rounded-lg p-2 border border-light-border">
-                {moduleLessons[module.id]?.map((lesson) => (
-                  <button
-                    key={lesson.id}
-                    onClick={() => handleLessonClick(lesson)}
-                    className="w-full text-left px-3 py-2 rounded text-sm hover:bg-light-hover mb-1 transition-all transform hover:scale-[1.01] flex items-center gap-2"
-                  >
-                    <span><VideoIcon className="inline mr-2" /></span>
-                    <div>
-                      <p className="font-medium">{lesson.title}</p>
-                      <p className="text-xs text-slate-400">{lesson.duration} min</p>
-                    </div>
-                  </button>
-                )) || (
-                    <p className="text-xs text-gray-500 p-2">No lessons yet</p>
-                  )}
-              </div>
-            )}
-          </div>
-        ))}
+      {/* Collapsible on mobile, always visible on desktop */}
+      <div className={`${mobileOpen ? "block border-t border-[#EFE9E0] max-h-[52vh]" : "hidden"} lg:block lg:max-h-none overflow-y-auto flex-1`}>
+        {renderContent()}
       </div>
-    </div>
+    </aside>
   );
 };
 

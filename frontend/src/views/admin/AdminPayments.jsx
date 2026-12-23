@@ -1,110 +1,167 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Layout from "../../components/Layout";
-import { getPayments, getPaymentSummary, getTeacherPayouts } from "../../services/api";
-import { CardSkeleton, EmptyState, Badge } from "../../components/ui";
-import toast from "react-hot-toast";
+import React, { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CreditCard, Download, TrendingUp, ArrowUpRight, Receipt } from "lucide-react";
+import Layout from "@/components/Layout";
+import {
+  Badge,
+  CardSkeleton,
+  FilterTabs,
+  SectionCard,
+  StatCard,
+  Table,
+} from "@/components/ui";
+import { usePlatformConfig } from "@/context/PlatformConfigContext";
+import { getPayments, getPaymentSummary, getTeacherPayouts } from "@/services/api";
+import { queryKeys } from "@/lib/queryClient";
+import { downloadCsv, formatDate } from "@/lib/format";
 
 export default function AdminPayments() {
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [summary, setSummary] = useState(null);
-  const [payouts, setPayouts] = useState([]);
+  const { formatMoney, currency } = usePlatformConfig();
+  const [tab, setTab] = useState("all");
 
-  useEffect(() => {
-    const fetchTransactions = async () => {
-      try {
-        const res = await getPayments();
-        setTransactions(res.data || []);
-        const sumRes = await getPaymentSummary();
-        setSummary(sumRes.data || null);
-        const payoutsRes = await getTeacherPayouts();
-        setPayouts(payoutsRes.data || []);
-      } catch (err) {
-        toast.error("Failed to load transactions");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTransactions();
+  const txQ = useQuery({
+    queryKey: queryKeys.payments,
+    queryFn: () => getPayments().then((r) => r.data || []),
+  });
+  const sumQ = useQuery({
+    queryKey: queryKeys.paymentSummary,
+    queryFn: () => getPaymentSummary().then((r) => r.data || null),
+  });
+  const payQ = useQuery({
+    queryKey: queryKeys.teacherPayouts,
+    queryFn: () => getTeacherPayouts().then((r) => r.data || []),
+  });
+
+  const transactions = txQ.data || [];
+  const summary = sumQ.data || null;
+  const payouts = payQ.data || [];
+  const loading = txQ.isLoading && sumQ.isLoading && payQ.isLoading;
+
+  const currentMonthKey = useMemo(() => {
+    const d = new Date();
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   }, []);
 
-  const getTotalAmount = () => {
-    return transactions.reduce((sum, t) => sum + (t.amount || 0), 0).toFixed(2);
+  const visibleRows = useMemo(() => {
+    if (tab === "payouts") return payouts;
+    return transactions;
+  }, [tab, transactions, payouts]);
+
+  const totalRevenue = Number(summary?.totalRevenue ?? transactions.reduce((s, t) => s + Number(t.amount || 0), 0));
+  const totalPaid = Number(summary?.totalPaidToTeachers ?? 0);
+  const monthRev = Number(summary?.monthlyRevenue?.[currentMonthKey] ?? 0);
+
+  const handleExport = () => {
+    downloadCsv(
+      `codecat-payments-${currentMonthKey}.csv`,
+      ["ID", "Date", "Description", `Amount (${currency})`, "Status"],
+      visibleRows.map((row) => [
+        row.id || "",
+        row.timestamp || row.date ? formatDate(row.timestamp || row.date, { year: "numeric", month: "short", day: "numeric" }) : "",
+        row.description || (row.type === "payout" ? "Teacher payout" : "Course payment"),
+        Number(row.amount || 0),
+        row.status || "",
+      ])
+    );
   };
+
+  const columns = [
+    {
+      key: "date",
+      label: "Date",
+      render: (val, row) => {
+        const ts = row.timestamp || val;
+        return (
+          <span className="text-xs text-[#665E57] tabular-nums">
+            {ts ? formatDate(ts, { day: "numeric", month: "short", year: "numeric" }) : "—"}
+          </span>
+        );
+      },
+    },
+    {
+      key: "description",
+      label: "Description",
+      render: (val, row) => (
+        <div>
+          <div className="font-medium text-[#1F1B18]">
+            {val || (row.type === "payout" ? "Teacher payout" : "Transaction")}
+          </div>
+          <div className="text-xs text-[#665E57] font-mono">{row.id}</div>
+        </div>
+      ),
+    },
+    {
+      key: "amount",
+      label: "Amount",
+      cellClassName: "font-semibold tabular-nums text-[#1F1B18]",
+      render: (val) => formatMoney(val),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (val) => <Badge variant={(val || "pending").toLowerCase()}>{val || "recorded"}</Badge>,
+    },
+  ];
 
   return (
     <Layout
-      title="Payment Management"
-      subtitle="View all platform transactions and payment history"
+      title="Payments"
+      subtitle={`Platform transactions and teacher payouts (${currency})`}
+      actions={
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={visibleRows.length === 0}
+          className="btn-secondary disabled:opacity-50"
+        >
+          <Download className="w-4 h-4" aria-hidden="true" />
+          Export CSV
+        </button>
+      }
     >
-      <div className="space-y-6">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Total Revenue</p>
-            <h3 className="text-3xl font-bold text-emerald-700">{summary ? Number(summary.totalRevenue || 0).toFixed(2) : getTotalAmount()}</h3>
-            <p className="text-slate-500 text-xs mt-2">All time earnings</p>
-          </div>
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Paid to Teachers</p>
-            <h3 className="text-3xl font-bold text-rose-400">{summary ? Number(summary.totalPaidToTeachers || 0).toFixed(2) : '0.00'}</h3>
-            <p className="text-slate-500 text-xs mt-2">Total payouts ({payouts.length})</p>
-          </div>
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Monthly Revenue</p>
-            <h3 className="text-3xl font-bold text-emerald-700">{(() => {
-              if (!summary || !summary.monthlyRevenue) return '0.00';
-              const m = summary.monthlyRevenue;
-              const d = new Date();
-              const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-              return Number(m[key] || 0).toFixed(2);
-            })()}</h3>
-            <p className="text-slate-500 text-xs mt-2">Current month</p>
-          </div>
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Total Transactions</p>
-            <h3 className="text-3xl font-bold text-brand-700">{transactions.length}</h3>
-            <p className="text-slate-500 text-xs mt-2">Completed payments</p>
-          </div>
+      <div className="space-y-5">
+        <div className="rounded-xl bg-[#FFF0E5] border border-[#F5D6BE] px-4 py-3 text-xs text-[#7C2D12]">
+          Online payment gateway checkout is not yet wired in this MVP. This screen displays stored Firestore ledger records directly.
         </div>
 
-        {/* Transactions Table */}
-        {loading ? (
-          <div className="space-y-3">
-            {Array(5).fill(0).map((_, i) => <CardSkeleton key={i} />)}
-          </div>
-        ) : transactions.length === 0 ? (
-          <EmptyState icon="💳" title="No transactions" description="No payment transactions found" />
-        ) : (
-          <div className="glass-card overflow-hidden border border-light-border">
-            <table className="w-full text-left">
-              <thead className="bg-light-hover/50 text-xs uppercase text-light-text-secondary font-semibold">
-                <tr>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Description</th>
-                  <th className="px-6 py-4 text-light-text">Amount</th>
-                  <th className="px-6 py-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-light-border">
-                {transactions.map((txn) => (
-                  <tr key={txn.id} className="hover:bg-light-hover transition-all transform hover:scale-[1.005]">
-                    <td className="px-6 py-5 text-light-text-secondary text-sm">{txn.date}</td>
-                    <td className="px-6 py-5 text-light-text">{txn.description}</td>
-                    <td className="px-6 py-5 font-semibold text-emerald-700">{txn.amount}</td>
-                    <td className="px-6 py-5">
-                      <Badge variant={txn.status === "completed" ? "success" : "warn"}>
-                        {txn.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
+          ) : (
+            <>
+              <StatCard label="Total revenue" value={formatMoney(totalRevenue)} icon={<TrendingUp />} color="emerald" />
+              <StatCard label="Paid to teachers" value={formatMoney(totalPaid)} icon={<ArrowUpRight />} color="amber" helper={`${payouts.length} payouts`} />
+              <StatCard label="This month" value={formatMoney(monthRev)} icon={<CreditCard />} color="brand" />
+              <StatCard label="Ledger records" value={transactions.length} icon={<Receipt />} color="indigo" />
+            </>
+          )}
+        </div>
+
+        <FilterTabs
+          tabs={[
+            { id: "all", label: "All records", count: transactions.length },
+            { id: "payouts", label: "Teacher payouts", count: payouts.length },
+          ]}
+          active={tab}
+          onChange={setTab}
+        />
+
+        <SectionCard padded={false}>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} lines={2} />)}
+            </div>
+          ) : (
+            <Table
+              columns={columns}
+              data={visibleRows}
+              emptyIcon={<CreditCard />}
+              emptyText="No payment records found in the ledger yet."
+            />
+          )}
+        </SectionCard>
       </div>
     </Layout>
   );

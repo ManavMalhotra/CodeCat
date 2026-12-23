@@ -1,305 +1,315 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Layout from "../../components/Layout";
-import { CardSkeleton, Badge } from "../../components/ui";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Users, ShieldBan, CheckCircle2, Search, UserPlus, BookOpen, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
+import Layout from "@/components/Layout";
 import {
-  getCategorizedUsers,
-  getAllStudents,
-  getAllTeachers,
-  getAllBlockedUsers,
+  Avatar,
+  Badge,
+  CardSkeleton,
+  FilterTabs,
+  Modal,
+  SectionCard,
+  StatCard,
+  Table,
+} from "@/components/ui";
+import {
+  getAllUsers,
   blockUser,
   unblockUser,
-  getStudentsByStatus,
-  getTeachersByStatus,
-} from "../../services/api";
+  setUserEarningsDisabled,
+} from "@/services/api";
+import { queryKeys } from "@/lib/queryClient";
 
 export default function AdminUsers() {
-  const [categorized, setCategorized] = useState(null);
-  const [students, setStudents] = useState([]);
-  const [teachers, setTeachers] = useState([]);
-  const [blockedUsers, setBlockedUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("overview");
-  const [filterStatus, setFilterStatus] = useState("all");
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("students");
+  const [search, setSearch] = useState("");
+  const [selectedUser, setSelectedUser] = useState(null);
 
-  useEffect(() => {
-    fetchAllData();
-  }, []);
+  const { data: allUsers = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.allUsers,
+    queryFn: () => getAllUsers().then((r) => r.data || []),
+  });
 
-  const fetchAllData = async () => {
+  const { students, teachers, blockedUsers, totalActive } = useMemo(() => {
+    const s = [];
+    const t = [];
+    const b = [];
+    let active = 0;
+    allUsers.forEach((u) => {
+      if (u.role === "student") s.push(u);
+      if (u.role === "teacher") t.push(u);
+      if (u.status === "blocked") b.push(u);
+      if (u.status === "active") active += 1;
+    });
+    return { students: s, teachers: t, blockedUsers: b, totalActive: active };
+  }, [allUsers]);
+
+  const handleToggleBlock = async (user) => {
     try {
-      setLoading(true);
-      const [catRes, studRes, techRes, blockRes] = await Promise.all([
-        getCategorizedUsers(),
-        getAllStudents(),
-        getAllTeachers(),
-        getAllBlockedUsers(),
-      ]);
-
-      setCategorized(catRes.data);
-      setStudents(studRes.data || []);
-      setTeachers(techRes.data || []);
-      setBlockedUsers(blockRes.data || []);
-    } catch (err) {
-      console.error("Error fetching users:", err);
-      toast.error("Failed to load users data");
-    } finally {
-      setLoading(false);
+      if (user.status === "blocked") {
+        await unblockUser(user.id);
+        toast.success(`${user.name || "User"} unblocked`);
+      } else {
+        await blockUser(user.id);
+        toast.success(`${user.name || "User"} blocked`);
+      }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.allUsers });
+    } catch {
+      toast.error("Failed to update account status");
     }
   };
 
-  const handleBlockUser = async (userId) => {
+  const handleToggleEarnings = async (user) => {
+    const nextDisabled = !Boolean(user.earningsDisabled);
     try {
-      await blockUser(userId);
-      toast.success("User blocked successfully");
-      fetchAllData();
-    } catch (err) {
-      toast.error("Failed to block user");
-    }
-  };
-
-  const handleUnblockUser = async (userId) => {
-    try {
-      await unblockUser(userId);
-      toast.success("User unblocked successfully");
-      fetchAllData();
-    } catch (err) {
-      toast.error("Failed to unblock user");
-    }
-  };
-
-  const renderUserTable = (users, showBlockActions = true) => {
-    if (!users || users.length === 0) {
-      return (
-        <div className="text-center py-12 text-light-text-secondary">
-          <p>No users found</p>
-        </div>
+      await setUserEarningsDisabled(user.id, nextDisabled);
+      toast.success(
+        nextDisabled
+          ? `Earnings hidden for ${user.name || "teacher"}`
+          : `Earnings enabled for ${user.name || "teacher"}`
       );
+      setSelectedUser((prev) =>
+        prev && prev.id === user.id ? { ...prev, earningsDisabled: nextDisabled } : prev
+      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.allUsers });
+    } catch {
+      toast.error("Failed to update earnings visibility");
     }
-
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-light-border">
-              <th className="text-left py-4 px-6 text-light-text-secondary font-semibold text-sm">
-                Name
-              </th>
-              <th className="text-left py-4 px-6 text-light-text-secondary font-semibold text-sm">
-                Email
-              </th>
-              <th className="text-left py-4 px-6 text-light-text-secondary font-semibold text-sm">
-                Role
-              </th>
-              <th className="text-left py-4 px-6 text-light-text-secondary font-semibold text-sm">
-                Status
-              </th>
-              {showBlockActions && (
-                <th className="text-left py-4 px-6 text-light-text-secondary font-semibold text-sm">
-                  Actions
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr
-                key={user.id}
-                className="border-b border-light-border hover:bg-white/5 transition-all transform hover:scale-[1.005]"
-              >
-                <td className="py-4 px-6 text-light-text">{user.name}</td>
-                <td className="py-4 px-6 text-light-text-secondary text-sm">{user.email}</td>
-                <td className="py-4 px-6">
-                  <Badge
-                    variant={user.role === "teacher" ? "primary" : "secondary"}
-                    text={user.role || "user"}
-                  />
-                </td>
-                <td className="py-4 px-6">
-                  <Badge
-                    variant={user.status === "active" ? "success" : "danger"}
-                    text={user.status || "active"}
-                  />
-                </td>
-                {showBlockActions && (
-                  <td className="py-4 px-6">
-                    {user.status === "blocked" ? (
-                      <button
-                        onClick={() => handleUnblockUser(user.id)}
-                        className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-500/30 transition-colors text-sm font-medium"
-                      >
-                        Unblock
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleBlockUser(user.id)}
-                        className="px-4 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-500/30 transition-colors text-sm font-medium"
-                      >
-                        Block
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
   };
 
-  const renderStats = () => {
-    if (!categorized) return null;
-
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div className="glass-card p-6 rounded-xl border border-light-border">
-          <p className="text-light-text-secondary text-sm mb-2">Total Students</p>
-          <h3 className="text-3xl font-bold text-blue-700">
-            {categorized.totalStudents}
-          </h3>
-          <p className="text-slate-500 text-xs mt-2">Active & Blocked</p>
-        </div>
-
-        <div className="glass-card p-6 rounded-xl border border-light-border">
-          <p className="text-light-text-secondary text-sm mb-2">Total Teachers</p>
-          <h3 className="text-3xl font-bold text-purple-400">
-            {categorized.totalTeachers}
-          </h3>
-          <p className="text-slate-500 text-xs mt-2">Active & Blocked</p>
-        </div>
-
-        <div className="glass-card p-6 rounded-xl border border-light-border">
-          <p className="text-light-text-secondary text-sm mb-2">Blocked Users</p>
-          <h3 className="text-3xl font-bold text-red-700">
-            {categorized.totalBlocked}
-          </h3>
-          <p className="text-slate-500 text-xs mt-2">Suspended accounts</p>
-        </div>
-
-        <div className="glass-card p-6 rounded-xl border border-light-border">
-          <p className="text-light-text-secondary text-sm mb-2">Active Users</p>
-          <h3 className="text-3xl font-bold text-emerald-700">
-            {categorized.totalActive}
-          </h3>
-          <p className="text-slate-500 text-xs mt-2">All roles</p>
-        </div>
-      </div>
+  const dataset = useMemo(() => {
+    const raw =
+      activeTab === "students"
+        ? students
+        : activeTab === "teachers"
+          ? teachers
+          : blockedUsers;
+    const q = search.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter(
+      (u) =>
+        (u.name || "").toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q) ||
+        (u.skills || "").toLowerCase().includes(q)
     );
-  };
+  }, [activeTab, students, teachers, blockedUsers, search]);
+
+  const columns = [
+    {
+      key: "name",
+      label: "User",
+      render: (val, row) => (
+        <div className="flex items-center gap-3">
+          <Avatar name={val || row.email} src={row.avatarUrl} role={row.role} seed={row.id || row.email || val} size="sm" tone={row.role === "teacher" ? 0 : 1} />
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => setSelectedUser(row)}
+              className="font-semibold text-[#1F1B18] hover:text-[#9A3412] text-left truncate block"
+            >
+              {val || "Unnamed"}
+            </button>
+            <div className="text-xs text-[#665E57] truncate">{row.email}</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "role",
+      label: "Role",
+      render: (val) => (
+        <Badge variant={(val || "student").toLowerCase()}>{val || "user"}</Badge>
+      ),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (val, row) => (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Badge variant={(val || "active").toLowerCase()}>{val || "active"}</Badge>
+          {row.role === "teacher" && row.earningsDisabled && (
+            <Badge variant="neutral">Earnings off</Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      label: "",
+      className: "text-right",
+      cellClassName: "text-right",
+      render: (_, row) => (
+        <div className="inline-flex items-center gap-2">
+          <button type="button" onClick={() => setSelectedUser(row)} className="btn-secondary">
+            Profile
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggleBlock(row)}
+            className={
+              row.status === "blocked"
+                ? "px-3 py-1.5 rounded-xl bg-[#EAF4EC] border border-[#BBF7D0] text-[#166534] hover:bg-[#DCFCE7] text-xs font-semibold transition-colors"
+                : "px-3 py-1.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2] text-xs font-semibold transition-colors"
+            }
+          >
+            {row.status === "blocked" ? "Unblock" : "Block"}
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <Layout
-      title="User Management"
-      subtitle="Manage and categorize all users on the platform"
+      title="Users"
+      subtitle="Manage student and teacher accounts across the platform"
+      actions={
+        <Link href="/admin/create-teacher" className="btn-primary">
+          <UserPlus className="w-4 h-4" aria-hidden="true" />
+          Add teacher
+        </Link>
+      }
     >
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {Array(4)
-            .fill(0)
-            .map((_, i) => (
-              <CardSkeleton key={i} />
-            ))}
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
+          ) : (
+            <>
+              <StatCard label="Students" value={students.length} icon={<Users />} color="indigo" />
+              <StatCard label="Teachers" value={teachers.length} icon={<BookOpen />} color="brand" />
+              <StatCard label="Active accounts" value={totalActive} icon={<CheckCircle2 />} color="emerald" />
+              <StatCard label="Blocked accounts" value={blockedUsers.length} icon={<ShieldBan />} color="danger" />
+            </>
+          )}
         </div>
-      ) : (
-        <div className="space-y-6">
-          {renderStats()}
 
-          {/* Tab Navigation */}
-          <div className="flex gap-2 mb-6 border-b border-light-border">
-            <button
-              onClick={() => setActiveTab("overview")}
-              className={`px-6 py-3 font-medium text-sm transition-colors ${
-                activeTab === "overview"
-                  ? "text-brand-700 border-b-2 border-brand-400"
-                  : "text-light-text-secondary hover:text-slate-300"
-              }`}
-            >
-              Overview
-            </button>
-            <button
-              onClick={() => setActiveTab("students")}
-              className={`px-6 py-3 font-medium text-sm transition-colors ${
-                activeTab === "students"
-                  ? "text-blue-700 border-b-2 border-blue-400"
-                  : "text-light-text-secondary hover:text-slate-300"
-              }`}
-            >
-              Students ({categorized?.totalStudents || 0})
-            </button>
-            <button
-              onClick={() => setActiveTab("teachers")}
-              className={`px-6 py-3 font-medium text-sm transition-colors ${
-                activeTab === "teachers"
-                  ? "text-purple-400 border-b-2 border-purple-400"
-                  : "text-light-text-secondary hover:text-slate-300"
-              }`}
-            >
-              Teachers ({categorized?.totalTeachers || 0})
-            </button>
-            <button
-              onClick={() => setActiveTab("blocked")}
-              className={`px-6 py-3 font-medium text-sm transition-colors ${
-                activeTab === "blocked"
-                  ? "text-red-700 border-b-2 border-red-400"
-                  : "text-light-text-secondary hover:text-slate-300"
-              }`}
-            >
-              Blocked ({categorized?.totalBlocked || 0})
-            </button>
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <FilterTabs
+            tabs={[
+              { id: "students", label: "Students", count: students.length },
+              { id: "teachers", label: "Teachers", count: teachers.length },
+              { id: "blocked", label: "Blocked", count: blockedUsers.length },
+            ]}
+            active={activeTab}
+            onChange={setActiveTab}
+          />
 
-          {/* Content Sections */}
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            {activeTab === "overview" && (
-              <div className="space-y-8">
-                <div>
-                  <h3 className="text-xl font-bold text-light-text mb-4">
-                    👥 Recent Students
-                  </h3>
-                  {renderUserTable(students.slice(0, 5))}
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-bold text-light-text mb-4">
-                    👨‍🏫 Recent Teachers
-                  </h3>
-                  {renderUserTable(teachers.slice(0, 5))}
-                </div>
-              </div>
-            )}
-
-            {activeTab === "students" && (
-              <div>
-                <h3 className="text-xl font-bold text-light-text mb-4">
-                  All Students
-                </h3>
-                {renderUserTable(students)}
-              </div>
-            )}
-
-            {activeTab === "teachers" && (
-              <div>
-                <h3 className="text-xl font-bold text-light-text mb-4">
-                  All Teachers
-                </h3>
-                {renderUserTable(teachers)}
-              </div>
-            )}
-
-            {activeTab === "blocked" && (
-              <div>
-                <h3 className="text-xl font-bold text-light-text mb-4">
-                  Blocked Users
-                </h3>
-                {renderUserTable(blockedUsers, false)}
-              </div>
-            )}
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 text-[#665E57] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email..."
+              className="input-field pl-10"
+            />
           </div>
         </div>
-      )}
+
+        <SectionCard padded={false}>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => <CardSkeleton key={i} lines={2} />)}
+            </div>
+          ) : (
+            <Table
+              columns={columns}
+              data={dataset}
+              emptyIcon={<Users />}
+              emptyText="No users match this filter."
+            />
+          )}
+        </SectionCard>
+      </div>
+
+      <Modal
+        isOpen={Boolean(selectedUser)}
+        onClose={() => setSelectedUser(null)}
+        title="Account profile"
+      >
+        {selectedUser && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-3.5">
+              <Avatar name={selectedUser.name || selectedUser.email} src={selectedUser.avatarUrl} role={selectedUser.role} seed={selectedUser.id || selectedUser.email || selectedUser.name} size="lg" tone={selectedUser.role === "teacher" ? 0 : 1} />
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-[#1F1B18] truncate">
+                  {selectedUser.name || "Unnamed"}
+                </h3>
+                <p className="text-sm text-[#665E57] truncate">{selectedUser.email}</p>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Badge variant={(selectedUser.role || "student").toLowerCase()}>{selectedUser.role}</Badge>
+                  <Badge variant={(selectedUser.status || "active").toLowerCase()}>{selectedUser.status || "active"}</Badge>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-sm border-t border-[#EFE9E0] pt-4">
+              {selectedUser.phone && (
+                <div>
+                  <div className="text-xs font-semibold text-[#665E57]">Phone</div>
+                  <p className="text-[#1F1B18] mt-0.5">{selectedUser.phone}</p>
+                </div>
+              )}
+              {selectedUser.skills && (
+                <div>
+                  <div className="text-xs font-semibold text-[#665E57]">Skills / subjects</div>
+                  <p className="text-[#1F1B18] mt-0.5">{selectedUser.skills}</p>
+                </div>
+              )}
+              {selectedUser.experience && (
+                <div>
+                  <div className="text-xs font-semibold text-[#665E57]">Experience</div>
+                  <p className="text-[#1F1B18] mt-0.5">{selectedUser.experience}</p>
+                </div>
+              )}
+              {selectedUser.bio && (
+                <div>
+                  <div className="text-xs font-semibold text-[#665E57]">Bio</div>
+                  <p className="text-[#524B45] mt-0.5">{selectedUser.bio}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+              {(selectedUser.role === "teacher" || selectedUser.role === "student") && selectedUser.publicProfile !== false && (
+                <Link
+                  href={selectedUser.role === "teacher" ? `/teachers/${selectedUser.id}` : `/students/${selectedUser.id}`}
+                  className="btn-secondary"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  Public profile
+                </Link>
+              )}
+              {selectedUser.role === "teacher" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleEarnings(selectedUser)}
+                    className="btn-secondary"
+                  >
+                    {selectedUser.earningsDisabled ? "Enable earnings" : "Disable earnings"}
+                  </button>
+                  <Link href="/admin/calendar" className="btn-secondary">
+                    View schedule
+                  </Link>
+                </>
+              )}
+              <button type="button" onClick={() => setSelectedUser(null)} className="btn-ghost">
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </Layout>
   );
 }

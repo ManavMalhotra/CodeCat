@@ -1,202 +1,222 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Layout from "../../components/Layout";
-import { getSupportTickets, updateSupportTicket, deleteSupportTicket } from "../../services/api";
-import { CardSkeleton, EmptyState, Badge, Modal } from "../../components/ui";
+import React, { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Headphones, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
+import Layout from "@/components/Layout";
+import {
+  Badge,
+  CardSkeleton,
+  FilterTabs,
+  Modal,
+  SectionCard,
+  StatCard,
+  Table,
+} from "@/components/ui";
+import {
+  getSupportTickets,
+  updateSupportTicket,
+  deleteSupportTicket,
+} from "@/services/api";
+import { queryKeys, STALE } from "@/lib/queryClient";
+import { formatDateTime } from "@/lib/format";
 
 export default function AdminSupport() {
-  const [tickets, setTickets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showResolvedOnly, setShowResolvedOnly] = useState(false);
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState("all");
   const [selectedTicket, setSelectedTicket] = useState(null);
-  const [showDetailModal, setShowDetailModal] = useState(false);
 
-  useEffect(() => {
-    const fetchTickets = async () => {
-      try {
-        const res = await getSupportTickets();
-        setTickets(res.data || []);
-      } catch (err) {
-        toast.error("Failed to load support tickets");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTickets();
-  }, []);
+  const { data: tickets = [], isLoading: loading, refetch } = useQuery({
+    queryKey: queryKeys.supportTickets("all"),
+    queryFn: () => getSupportTickets().then((r) => r.data || []),
+    staleTime: STALE.LIVE,
+  });
 
-  const refresh = async () => {
-    setLoading(true);
-    try {
-      const res = await getSupportTickets();
-      setTickets(res.data || []);
-    } catch (e) {
-      toast.error("Failed to refresh tickets");
-    } finally { setLoading(false); }
-  };
-
-  const handleResolve = async (id) => {
-    try {
-      await updateSupportTicket(id, { status: "resolved" });
-      toast.success("Ticket marked resolved");
-      await refresh();
-    } catch (e) {
-      toast.error("Failed to update ticket");
-    }
-  };
+  const loadTickets = () => refetch();
 
   const openCount = tickets.filter((t) => t.status === "open").length;
   const resolvedCount = tickets.filter((t) => t.status === "resolved").length;
 
-  return (
-    <>
-    <Layout
-      title="Support Tickets"
-      subtitle={`${tickets.length} ticket${tickets.length !== 1 ? "s" : ""} (${openCount} open)`}
-    >
-      <div className="space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Total Tickets</p>
-            <h3 className="text-3xl font-bold text-brand-700">{tickets.length}</h3>
-          </div>
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Open Issues</p>
-            <h3 className="text-3xl font-bold text-brand-700">{openCount}</h3>
-          </div>
-          <div className="glass-card p-6 rounded-xl border border-light-border">
-            <p className="text-light-text-secondary text-sm mb-2">Resolved</p>
-            <h3 className="text-3xl font-bold text-emerald-700">{resolvedCount}</h3>
-          </div>
-        </div>
+  const filtered = useMemo(() => {
+    if (filter === "all") return tickets;
+    return tickets.filter((t) => t.status === filter);
+  }, [tickets, filter]);
 
-        <div className="flex items-center justify-between mb-4">
-          <div />
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => { setShowResolvedOnly(s => !s); }}
-              className="px-4 py-2 rounded-xl border border-light-border bg-light-card text-light-text hover:bg-light-hover text-sm font-medium transition-colors"
-            >
-              {showResolvedOnly ? 'Show All' : 'Show Resolved'}
-            </button>
-            <button
-              onClick={refresh}
-              className="px-4 py-2 rounded-xl border border-light-border bg-light-card text-light-text hover:bg-light-hover text-sm font-medium transition-colors"
-            >
-              Refresh
-            </button>
-          </div>
-        </div>
+  const handleResolve = async (id) => {
+    try {
+      await updateSupportTicket(id, { status: "resolved" });
+      toast.success("Ticket resolved");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets("all") }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.adminDashboard }),
+      ]);
+    } catch {
+      toast.error("Failed to update ticket");
+    }
+  };
 
-        {/* Tickets Table */}
-        {loading ? (
-          <div className="space-y-3">
-            {Array(5).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this resolved ticket?")) return;
+    try {
+      await deleteSupportTicket(id);
+      toast.success("Ticket deleted");
+      setSelectedTicket(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets("all") }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.adminDashboard }),
+      ]);
+    } catch {
+      toast.error("Failed to delete ticket");
+    }
+  };
+
+  const columns = [
+    {
+      key: "subject",
+      label: "Subject",
+      render: (val) => <span className="font-semibold text-[#1F1B18]">{val}</span>,
+    },
+    {
+      key: "raiser",
+      label: "From",
+      render: (_, row) =>
+        row.raiser?.name ? (
+          <div>
+            <div className="text-sm font-medium text-[#1F1B18]">{row.raiser.name}</div>
+            <div className="text-xs text-[#665E57]">{row.raiser.email || row.userEmail}</div>
           </div>
-        ) : tickets.length === 0 ? (
-          <EmptyState icon="🎧" title="No support tickets" description="All issues are resolved" />
         ) : (
-          <div className="glass-card overflow-hidden border border-light-border">
-            <table className="w-full text-left">
-              <thead className="bg-light-hover/50 text-xs uppercase text-light-text-secondary font-semibold">
-                <tr>
-                  <th className="px-6 py-4 text-light-text">Subject</th>
-                  <th className="px-6 py-4">From</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 w-44">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-light-border">
-                {tickets.filter(t => showResolvedOnly ? t.status === 'resolved' : true).map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-light-hover transition-all transform hover:scale-[1.005]">
-                    <td className="px-6 py-5 font-medium text-light-text">{ticket.subject}</td>
-                    <td className="px-6 py-5 text-light-text-secondary">
-                      {ticket.raiser?.name ? (
-                        <div>
-                          <div className="font-medium text-light-text">{ticket.raiser.name}</div>
-                          <div className="text-xs text-light-text-secondary">{ticket.raiser.email || ticket.userEmail}</div>
-                        </div>
-                      ) : (
-                        (ticket.userEmail || ticket.userId || "Unknown")
-                      )}
-                    </td>
-                    <td className="px-6 py-5 text-slate-500 text-sm">{ticket.createdAt ? new Date(ticket.createdAt).toLocaleString() : "N/A"}</td>
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-3">
-                        <Badge variant={ticket.status === "open" ? "warning" : "success"}>
-                          {ticket.status}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <button
-                          onClick={() => { setSelectedTicket(ticket); setShowDetailModal(true); }}
-                          className="px-3 py-1.5 rounded-lg border border-light-border bg-light-card text-light-text hover:bg-light-hover text-xs font-semibold transition-colors"
-                        >
-                          View
-                        </button>
-                        {ticket.status === "open" && (
-                          <button
-                            onClick={() => handleResolve(ticket.id)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold transition-colors"
-                          >
-                            Mark Resolved
-                          </button>
-                        )}
-                        {ticket.status === 'resolved' && (
-                          <button onClick={async () => {
-                            // confirm before deleting
-                            const ok = window.confirm('Delete this resolved ticket?');
-                            if (!ok) return;
-                            try {
-                              await deleteSupportTicket(ticket.id);
-                              toast.success('Deleted ticket');
-                              await refresh();
-                            } catch (e) { toast.error('Failed to delete ticket'); }
-                          }} className="btn-ghost text-xs text-red-700">Delete</button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <span className="text-xs text-[#665E57]">{row.userEmail || row.userId || "Unknown"}</span>
+        ),
+    },
+    {
+      key: "createdAt",
+      label: "Created",
+      render: (val) => (
+        <span className="text-xs text-[#665E57] tabular-nums">{val ? formatDateTime(val) : "—"}</span>
+      ),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (val) => <Badge variant={(val || "open").toLowerCase()}>{val || "open"}</Badge>,
+    },
+    {
+      key: "actions",
+      label: "",
+      className: "text-right",
+      cellClassName: "text-right",
+      render: (_, row) => (
+        <div className="inline-flex items-center gap-1.5">
+          <button type="button" onClick={() => setSelectedTicket(row)} className="btn-secondary">
+            View
+          </button>
+          {row.status === "open" ? (
+            <button type="button" onClick={() => handleResolve(row.id)} className="btn-primary">
+              Resolve
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleDelete(row.id)}
+              className="btn-ghost text-[#B91C1C] hover:bg-[#FEF2F2]"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <Layout
+      title="Support"
+      subtitle={`${openCount} open · ${resolvedCount} resolved`}
+      actions={
+        <button type="button" onClick={loadTickets} className="btn-secondary">
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          Refresh
+        </button>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <StatCard label="Total tickets" value={tickets.length} icon={<Headphones />} color="brand" />
+          <StatCard label="Open" value={openCount} color={openCount > 0 ? "amber" : "neutral"} />
+          <StatCard label="Resolved" value={resolvedCount} color="emerald" />
+        </div>
+
+        <FilterTabs
+          tabs={[
+            { id: "all", label: "All", count: tickets.length },
+            { id: "open", label: "Open", count: openCount },
+            { id: "resolved", label: "Resolved", count: resolvedCount },
+          ]}
+          active={filter}
+          onChange={setFilter}
+        />
+
+        <SectionCard padded={false}>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} lines={2} />)}
+            </div>
+          ) : (
+            <Table
+              columns={columns}
+              data={filtered}
+              emptyIcon={<Headphones />}
+              emptyText="No support tickets in this view."
+            />
+          )}
+        </SectionCard>
+      </div>
+
+      <Modal
+        isOpen={Boolean(selectedTicket)}
+        onClose={() => setSelectedTicket(null)}
+        title={selectedTicket?.subject || "Ticket details"}
+        subtitle={selectedTicket?.createdAt ? formatDateTime(selectedTicket.createdAt) : undefined}
+      >
+        {selectedTicket && (
+          <div className="space-y-4">
+            <Badge variant={(selectedTicket.status || "open").toLowerCase()}>
+              {selectedTicket.status || "open"}
+            </Badge>
+            <p className="text-sm text-[#1F1B18] leading-relaxed whitespace-pre-wrap">
+              {selectedTicket.message}
+            </p>
+            <div className="border-t border-[#EFE9E0] pt-3">
+              <div className="text-xs font-semibold text-[#665E57]">Submitted by</div>
+              <div className="text-sm text-[#1F1B18] mt-0.5">
+                {selectedTicket.raiser?.name || selectedTicket.userEmail || selectedTicket.userId || "Unknown"}
+              </div>
+              {selectedTicket.raiser?.email && (
+                <div className="text-xs text-[#665E57]">{selectedTicket.raiser.email}</div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              {selectedTicket.status === "open" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResolve(selectedTicket.id);
+                    setSelectedTicket(null);
+                  }}
+                  className="btn-primary"
+                >
+                  Mark resolved
+                </button>
+              )}
+              <button type="button" onClick={() => setSelectedTicket(null)} className="btn-ghost">
+                Close
+              </button>
+            </div>
           </div>
         )}
-      </div>
+      </Modal>
     </Layout>
-    <Modal isOpen={showDetailModal} onClose={() => setShowDetailModal(false)} title="Ticket details">
-      {selectedTicket ? (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold text-light-text">{selectedTicket.subject}</h3>
-            <p className="text-sm text-light-text-secondary">{selectedTicket.createdAt ? new Date(selectedTicket.createdAt).toLocaleString() : 'N/A'}</p>
-          </div>
-          <div>
-            <p className="text-light-text-secondary">{selectedTicket.message}</p>
-          </div>
-          <div>
-            <h4 className="text-sm font-medium">From</h4>
-            {selectedTicket.raiser ? (
-              <div className="text-light-text">
-                <div className="font-medium">{selectedTicket.raiser.name}</div>
-                <div className="text-xs text-light-text-secondary">{selectedTicket.raiser.email}</div>
-              </div>
-            ) : (
-              <div className="text-xs text-light-text-secondary">{selectedTicket.userEmail || selectedTicket.userId || 'Unknown'}</div>
-            )}
-          </div>
-          <div className="flex gap-3">
-            <button onClick={() => setShowDetailModal(false)} className="btn-ghost">Close</button>
-          </div>
-        </div>
-      ) : null}
-    </Modal>
-    </>
   );
 }

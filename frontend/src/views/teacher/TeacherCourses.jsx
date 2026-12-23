@@ -1,52 +1,53 @@
 "use client";
 
-// src/pages/teacher/TeacherCourses.jsx
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Layout from "../../components/Layout";
-import { CardSkeleton, EmptyState, Modal } from "../../components/ui";
-import { getAllCourses, createCourse } from "../../services/api";
-import { useAuth } from "../../context/AuthContext";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Plus, Users, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
-import { NotebookTextIcon } from "lucide-react";
+import Layout from "@/components/Layout";
+import { Badge, CardSkeleton, EmptyState, Modal } from "@/components/ui";
+import { getAllCourses, createCourse } from "@/services/api";
+import { useAuth } from "@/context/AuthContext";
+import { usePlatformConfig } from "@/context/PlatformConfigContext";
+import { queryKeys, STALE } from "@/lib/queryClient";
 
 const EMPTY_FORM = {
-  id: "",
   title: "",
   description: "",
+  category: "programming",
+  level: "beginner",
+  format: "hybrid",
   price: "",
-  maxStudents: 30
+  maxStudents: 30,
 };
 
 export default function TeacherCourses() {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { formatMoney, currencySymbol } = usePlatformConfig();
   const router = useRouter();
 
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
-  const fetchCourses = async () => {
-    try {
-      const res = await getAllCourses();
-      const mine = (res.data || []).filter(
-        (c) => c.teacherId === profile?.id
-      );
-      setCourses(mine);
-    } catch (err) {
-      toast.error("Failed to load courses");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const coursesQ = useQuery({
+    queryKey: queryKeys.courses,
+    enabled: Boolean(profile?.id),
+    staleTime: STALE.CATALOG,
+    queryFn: () => getAllCourses().then((r) => r.data || []),
+  });
 
-  useEffect(() => {
-    if (profile?.id) {
-      fetchCourses();
-    }
-  }, [profile]);
+  const courses = useMemo(
+    () =>
+      (coursesQ.data || []).filter(
+        (c) => c.teacherId === profile?.id || (c.teacherIds || []).includes(profile?.id)
+      ),
+    [coursesQ.data, profile?.id]
+  );
+  const loading = coursesQ.isLoading;
+  const fetchCourses = () => queryClient.invalidateQueries({ queryKey: queryKeys.courses });
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -54,33 +55,31 @@ export default function TeacherCourses() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.price) {
-      return toast.error("Title and price are required");
+    if (!form.title.trim() || form.price === "") {
+      toast.error("Title and price are required.");
+      return;
     }
-
     setSaving(true);
     try {
-      const maxStudents = Math.min(parseInt(form.maxStudents) || 30, 120);
-
-      const payload = {
-        id: form.id || `course_${Date.now()}`,
+      await createCourse({
+        id: `course_${Date.now()}`,
         title: form.title.trim(),
         description: form.description.trim(),
-        price: parseFloat(form.price),
+        category: form.category,
+        level: form.level,
+        format: form.format,
+        price: parseFloat(form.price) || 0,
         teacherId: profile?.id,
-        maxStudents: maxStudents,
+        teacherName: profile?.name,
+        maxStudents: Math.min(Math.max(parseInt(form.maxStudents, 10) || 30, 1), 120),
         createdAt: Date.now(),
-      };
-
-      const res = await createCourse(payload);
-      toast.success("Course created successfully! 🎉");
-
+      });
+      toast.success("Course created");
       setShowModal(false);
       setForm(EMPTY_FORM);
       await fetchCourses();
     } catch (err) {
-      const errorMsg = err.response?.data?.message || err.message || "Failed to create course";
-      toast.error(errorMsg);
+      toast.error(err.message || "Failed to create course");
     } finally {
       setSaving(false);
     }
@@ -88,164 +87,204 @@ export default function TeacherCourses() {
 
   return (
     <Layout
-      title="My Courses"
-      subtitle={`${courses.length} course${courses.length !== 1 ? "s" : ""} created`}
+      title="My courses"
+      subtitle={`${courses.length} ${courses.length === 1 ? "course" : "courses"} assigned`}
       actions={
-        <button onClick={() => setShowModal(true)} className="btn-primary">
-          + New Course
+        <button type="button" onClick={() => setShowModal(true)} className="btn-primary">
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          New course
         </button>
       }
     >
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+          {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : courses.length === 0 ? (
-        <EmptyState
-          icon="◈"
-          title="No courses yet"
-          description="Create your first course to start teaching students"
-          action={
-            <button onClick={() => setShowModal(true)} className="btn-primary">
-              Create First Course
-            </button>
-          }
-        />
+        <div className="surface-card">
+          <EmptyState
+            icon={<BookOpen />}
+            title="No courses yet"
+            description="Create your first course to add modules, lessons, and assignments."
+            action={
+              <button type="button" onClick={() => setShowModal(true)} className="btn-primary">
+                Create first course
+              </button>
+            }
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {courses.map((course) => (
-            <TeacherCourseCard key={course.id} course={course} />
+            <article key={course.id} className="surface-card flex flex-col overflow-hidden">
+              <div className="p-5 flex-1 flex flex-col">
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <span className="w-10 h-10 rounded-xl bg-[#FFF0E5] text-[#C2410C] border border-[#F5D6BE] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {course.format === "text" && <Badge variant="info">Text</Badge>}
+                    <Badge variant={course.isPublished === false ? "neutral" : "active"}>
+                      {course.isPublished === false ? "Draft" : "Active"}
+                    </Badge>
+                  </div>
+                </div>
+
+                <h2 className="text-[15.5px] font-semibold text-[#1F1B18] leading-snug line-clamp-2">
+                  {course.title}
+                </h2>
+                <p className="text-sm text-[#524B45] leading-relaxed mt-2 line-clamp-2 flex-1">
+                  {course.description || "No description provided."}
+                </p>
+
+                <div className="flex items-center justify-between pt-4 mt-4 border-t border-[#EFE9E0] text-xs text-[#665E57]">
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                    Max {course.maxStudents || 30}
+                  </span>
+                  <span className="text-sm font-semibold text-[#1F1B18] tabular-nums">
+                    {course.price > 0 ? formatMoney(course.price) : "Free"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="px-5 py-3.5 bg-[#FAF7F2] border-t border-[#EFE9E0]">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/teacher/content/${course.id}`)}
+                  className="btn-secondary w-full justify-center"
+                >
+                  Manage content
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
           ))}
         </div>
       )}
 
-      {/* Create Course Modal */}
       <Modal
         isOpen={showModal}
-        onClose={() => { setShowModal(false); setForm(EMPTY_FORM); }}
-        title="Create New Course"
+        onClose={() => {
+          setShowModal(false);
+          setForm(EMPTY_FORM);
+        }}
+        title="Create new course"
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-              Course Title <span className="text-red-700">*</span>
+            <label htmlFor="tc-title" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+              Course title
             </label>
             <input
+              id="tc-title"
               name="title"
               value={form.title}
               onChange={handleChange}
-              placeholder="e.g. Advanced Python Programming"
+              placeholder="e.g., Python Foundations"
               className="input-field"
               required
             />
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">Description</label>
+            <label htmlFor="tc-desc" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+              Description
+            </label>
             <textarea
+              id="tc-desc"
               name="description"
               value={form.description}
               onChange={handleChange}
-              placeholder="Describe what students will learn..."
+              placeholder="What will students build and learn?"
               rows={3}
               className="input-field resize-none"
             />
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-              Max Students
-            </label>
-            <input
-              type="number"
-              name="maxStudents"
-              value={form.maxStudents}
-              onChange={handleChange}
-              min="1"
-              max="120"
-              className="input-field"
-            />
+          <div className="grid grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="tc-cat" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Category
+              </label>
+              <select id="tc-cat" name="category" value={form.category} onChange={handleChange} className="input-field">
+                <option value="programming">Programming</option>
+                <option value="mathematics">Mathematics</option>
+                <option value="web-development">Web development</option>
+                <option value="ai">AI & logic</option>
+                <option value="general">General</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tc-level" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Level
+              </label>
+              <select id="tc-level" name="level" value={form.level} onChange={handleChange} className="input-field">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            </div>
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-light-text-secondary dark:text-slate-300 mb-2">
-              Price <span className="text-red-700">*</span>
+            <label htmlFor="tc-format" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+              Course format
             </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-light-text-secondary dark:text-slate-400">$</span>
+            <select id="tc-format" name="format" value={form.format} onChange={handleChange} className="input-field">
+              <option value="hybrid">Live + self-paced (videos, PDFs, text)</option>
+              <option value="text">Text-based reading course</option>
+              <option value="live">Live classes only</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="tc-price" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Price ({currencySymbol})
+              </label>
               <input
+                id="tc-price"
                 name="price"
                 type="number"
                 min="0"
                 step="0.01"
                 value={form.price}
                 onChange={handleChange}
-                placeholder="29.99"
-                className="input-field pl-8"
+                placeholder="0"
+                className="input-field"
                 required
               />
             </div>
+            <div>
+              <label htmlFor="tc-max" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Max students
+              </label>
+              <input
+                id="tc-max"
+                name="maxStudents"
+                type="number"
+                min="1"
+                max="120"
+                value={form.maxStudents}
+                onChange={handleChange}
+                className="input-field"
+              />
+            </div>
           </div>
-
-          <div className="flex gap-3 pt-4">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => { setShowModal(false); setForm(EMPTY_FORM); }}
-              className="btn-ghost flex-1"
+              onClick={() => {
+                setShowModal(false);
+                setForm(EMPTY_FORM);
+              }}
+              className="btn-ghost"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-primary flex-1"
-            >
-              {saving ? "Creating..." : "Create Course"}
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? "Creating..." : "Create course"}
             </button>
           </div>
         </form>
       </Modal>
     </Layout>
-  );
-}
-
-function TeacherCourseCard({ course }) {
-  const router = useRouter();
-
-  const gradients = [
-    "from-brand-500/20 to-cyan-500/10",
-    "from-violet-500/20 to-purple-500/10",
-    "from-orange-500/20 to-amber-500/10",
-    "from-emerald-500/20 to-teal-500/10",
-  ];
-  const grad = gradients[(course.title?.charCodeAt(0) || 0) % gradients.length];
-
-  return (
-    <div className="glass-card overflow-hidden hover:border-brand-500/30 transition-all duration-300 animate-slide-up group">
-      <div className={`h-24 bg-gradient-to-br ${grad} flex items-center justify-center text-3xl`}>
-        <NotebookTextIcon />
-      </div>
-      <div className="p-5">
-        <h3 className="font-display font-semibold text-light-text text-base mb-1 line-clamp-1 group-hover:text-brand-700 transition-colors">
-          {course.title}
-        </h3>
-        <p className="text-light-text-secondary dark:text-slate-400 text-xs leading-relaxed mb-4 line-clamp-2">
-          {course.description || "No description provided."}
-        </p>
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-lg font-bold text-brand-700">{course.price}</span>
-          <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-medium">
-            Active
-          </span>
-        </div>
-
-        <button
-          onClick={() => router.push(`/teacher/content/${course.id}`)}
-          className="w-full py-2 bg-light-hover dark:bg-surface-hover hover:bg-brand-500/20 border border-light-border dark:border-surface-border hover:border-brand-500/50 text-light-text dark:text-white text-xs font-semibold rounded-lg transition-all"
-        >
-          Manage Content
-        </button>
-      </div>
-    </div>
   );
 }

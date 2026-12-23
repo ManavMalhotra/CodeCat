@@ -1,208 +1,428 @@
-import React, { useState } from "react";
-import { BadgeQuestionMark, CheckCircle, Gift, NotebookPen } from "lucide-react";
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookText,
+  Check,
+  CheckCircle2,
+  Clock,
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  Gift,
+  Video,
+} from "lucide-react";
+import { safeHttpUrl } from "@/lib/format";
 
 function toEmbedUrl(rawUrl) {
-  if (!rawUrl) return "";
+  const safe = safeHttpUrl(rawUrl);
+  if (!safe) return null;
   try {
-    const parsed = new URL(rawUrl.trim());
+    const parsed = new URL(safe);
     const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
 
     if (host === "youtu.be") {
       const id = parsed.pathname.slice(1).split("/")[0];
-      return id ? `https://www.youtube.com/embed/${id}` : rawUrl;
+      return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : safe;
     }
-
     if (host === "youtube.com" || host === "m.youtube.com") {
-      if (parsed.pathname.startsWith("/embed/")) {
-        return rawUrl;
-      }
+      if (parsed.pathname.startsWith("/embed/")) return safe;
       if (parsed.pathname.startsWith("/shorts/")) {
         const id = parsed.pathname.split("/shorts/")[1]?.split("/")[0];
-        return id ? `https://www.youtube.com/embed/${id}` : rawUrl;
+        return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : safe;
       }
       const v = parsed.searchParams.get("v");
-      if (v) {
-        return `https://www.youtube.com/embed/${v}`;
-      }
+      if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}`;
     }
-
     if (host === "vimeo.com") {
       const id = parsed.pathname.slice(1).split("/")[0];
-      return /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : rawUrl;
+      return /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : safe;
     }
   } catch {
-    return rawUrl;
+    return safe;
   }
-  return rawUrl;
+  return safe;
 }
 
 const isDirectVideo = (url) => /\.(mp4|webm|ogg)(\?.*)?$/i.test(url || "");
 
-const LessonViewer = ({ lesson, onComplete, isCompleted = false, completing = false }) => {
-  const handleMarkComplete = () => {
-    if (isCompleted || completing) return;
-    onComplete();
-  };
+// Renders inline **bold** and `code` safely as React elements (no raw HTML injection).
+function renderInline(text, keyPrefix) {
+  const parts = String(text || "").split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    const key = `${keyPrefix}-${idx}`;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={key} className="font-semibold text-[#1F1B18]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={key}
+          className="px-1.5 py-0.5 rounded-md bg-[#F3EFEA] border border-[#E6DFD5] text-[#9A3412] font-mono text-[0.87em]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={key}>{part}</React.Fragment>;
+  });
+}
 
-  const embedUrl = toEmbedUrl(lesson.videoUrl);
+function TextLessonBody({ content }) {
+  const blocks = useMemo(() => {
+    const lines = String(content || "").replace(/\r\n/g, "\n").split("\n");
+    const result = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      // Fenced code block
+      if (line.trim().startsWith("```")) {
+        const codeLines = [];
+        i += 1;
+        while (i < lines.length && !lines[i].trim().startsWith("```")) {
+          codeLines.push(lines[i]);
+          i += 1;
+        }
+        i += 1;
+        result.push({ type: "code", text: codeLines.join("\n") });
+        continue;
+      }
+
+      // Skip blank lines
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+
+      // Headings
+      const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      if (hMatch) {
+        result.push({ type: `h${hMatch[1].length}`, text: hMatch[2].trim() });
+        i += 1;
+        continue;
+      }
+
+      // Bullet list
+      if (/^[-*]\s+/.test(line.trim())) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+          items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+          i += 1;
+        }
+        result.push({ type: "ul", items });
+        continue;
+      }
+
+      // Numbered list
+      if (/^\d+\.\s+/.test(line.trim())) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+          i += 1;
+        }
+        result.push({ type: "ol", items });
+        continue;
+      }
+
+      // Paragraph
+      const paraLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !lines[i].trim().startsWith("```") &&
+        !/^#{1,3}\s+/.test(lines[i]) &&
+        !/^[-*]\s+/.test(lines[i].trim()) &&
+        !/^\d+\.\s+/.test(lines[i].trim())
+      ) {
+        paraLines.push(lines[i].trim());
+        i += 1;
+      }
+      result.push({ type: "p", text: paraLines.join(" ") });
+    }
+    return result;
+  }, [content]);
+
+  if (blocks.length === 0) {
+    return (
+      <div className="rounded-2xl bg-[#FAF7F2] border border-[#E6DFD5] p-6 text-sm text-[#665E57]">
+        Reading notes for this lesson have not been added yet.
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      {/* Lesson Title */}
-      <div className="mb-6">
-        <h1 className="text-4xl font-bold text-light-text mb-2">{lesson.title}</h1>
-        <p className="text-light-text-secondary">{lesson.description}</p>
-        <div className="flex items-center gap-4 mt-4 text-sm">
-          <span className="text-light-text-secondary">Duration: {lesson.duration} minutes</span>
+    <div className="rounded-2xl bg-white border border-[#E6DFD5] px-5 sm:px-8 py-6 sm:py-8 shadow-sm">
+      <div className="max-w-[66ch] space-y-4 text-[15.5px] leading-[1.72] text-[#3B3530]">
+        {blocks.map((block, idx) => {
+          if (block.type === "h1") {
+            return (
+              <h3 key={idx} className="text-xl sm:text-2xl font-semibold text-[#1F1B18] pt-2 tracking-[-0.02em]">
+                {renderInline(block.text, `h1-${idx}`)}
+              </h3>
+            );
+          }
+          if (block.type === "h2") {
+            return (
+              <h4 key={idx} className="text-lg font-semibold text-[#1F1B18] pt-2 tracking-[-0.015em]">
+                {renderInline(block.text, `h2-${idx}`)}
+              </h4>
+            );
+          }
+          if (block.type === "h3") {
+            return (
+              <h5 key={idx} className="text-base font-semibold text-[#1F1B18] pt-1">
+                {renderInline(block.text, `h3-${idx}`)}
+              </h5>
+            );
+          }
+          if (block.type === "code") {
+            return (
+              <pre
+                key={idx}
+                className="rounded-xl bg-[#1F1B18] text-[#FAF7F2] p-4 overflow-x-auto text-[13px] leading-relaxed font-mono"
+              >
+                <code>{block.text}</code>
+              </pre>
+            );
+          }
+          if (block.type === "ul") {
+            return (
+              <ul key={idx} className="space-y-2 pl-5 list-disc marker:text-[#C2410C]">
+                {block.items.map((item, j) => (
+                  <li key={j}>{renderInline(item, `ul-${idx}-${j}`)}</li>
+                ))}
+              </ul>
+            );
+          }
+          if (block.type === "ol") {
+            return (
+              <ol key={idx} className="space-y-2 pl-5 list-decimal marker:font-semibold marker:text-[#9A3412]">
+                {block.items.map((item, j) => (
+                  <li key={j}>{renderInline(item, `ol-${idx}-${j}`)}</li>
+                ))}
+              </ol>
+            );
+          }
+          return <p key={idx}>{renderInline(block.text, `p-${idx}`)}</p>;
+        })}
+      </div>
+    </div>
+  );
+}
+
+const LessonViewer = ({
+  lesson,
+  onComplete,
+  isCompleted = false,
+  completing = false,
+  prevLesson = null,
+  nextLesson = null,
+  onSelectLesson = null,
+}) => {
+  const [showPdfPreview, setShowPdfPreview] = useState(false);
+
+  const lessonType = String(lesson.type || "").toUpperCase() || (lesson.content ? "TEXT" : lesson.notesPdfUrl && !lesson.videoUrl ? "PDF" : "VIDEO");
+  const isPdf = lessonType === "PDF";
+  const isText = lessonType === "TEXT";
+
+  // Backward-compatible: older PDF lessons may still live in videoUrl.
+  const pdfUrl = safeHttpUrl(lesson.notesPdfUrl || (isPdf ? lesson.videoUrl : null));
+  const videoUrl = !isPdf ? safeHttpUrl(lesson.videoUrl || lesson.videoFileUrl) : null;
+  const embedUrl = videoUrl ? toEmbedUrl(videoUrl) : null;
+
+  const readMinutes = useMemo(() => {
+    if (lesson.duration > 0) return lesson.duration;
+    if (!lesson.content) return 0;
+    const words = String(lesson.content).trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 200));
+  }, [lesson.duration, lesson.content]);
+
+  const typeMeta = isText
+    ? { label: "Reading", icon: BookText, tone: "bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]" }
+    : isPdf
+      ? { label: "PDF notes", icon: FileText, tone: "bg-[#FFF0E5] text-[#9A3412] border-[#F9CEA8]" }
+      : { label: "Video lesson", icon: Video, tone: "bg-[#EAF4EC] text-[#166534] border-[#BBF7D0]" };
+  const TypeIcon = typeMeta.icon;
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-5">
+      {/* Header */}
+      <div>
+        <div className="flex flex-wrap items-center gap-2 mb-2.5">
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${typeMeta.tone}`}>
+            <TypeIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            {typeMeta.label}
+          </span>
+          {readMinutes > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs text-[#665E57] tabular-nums">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              {readMinutes} min {isText ? "read" : ""}
+            </span>
+          )}
           {lesson.isPreviewFree && (
-            <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
-              <Gift className="w-4 h-4" aria-hidden="true" />
-              Free Preview
+            <span className="inline-flex items-center gap-1 text-xs text-[#166534] font-semibold">
+              <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+              Free preview
+            </span>
+          )}
+          {isCompleted && (
+            <span className="inline-flex items-center gap-1 text-xs text-[#166534] font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Completed
             </span>
           )}
         </div>
+
+        <h2 className="text-xl sm:text-2xl font-semibold text-[#1F1B18] tracking-[-0.02em] leading-snug">
+          {lesson.title}
+        </h2>
+        {lesson.description && (
+          <p className="text-sm sm:text-[15px] text-[#524B45] mt-1.5 leading-relaxed">
+            {lesson.description}
+          </p>
+        )}
       </div>
 
-      {/* Video Section */}
-      {lesson.videoUrl && (
-        <div className="mb-8 bg-light-card rounded-lg overflow-hidden shadow-lg">
-          <div className="aspect-video bg-black flex items-center justify-center">
-            {isDirectVideo(lesson.videoUrl) ? (
-              <video
-                className="w-full h-full"
-                src={lesson.videoUrl}
-                controls
-              />
+      {/* Main Content */}
+      {isText ? (
+        <TextLessonBody content={lesson.content || lesson.description} />
+      ) : videoUrl ? (
+        <div className="rounded-2xl overflow-hidden border border-[#E6DFD5] bg-[#1F1B18]">
+          <div className="aspect-video">
+            {isDirectVideo(videoUrl) ? (
+              <video className="w-full h-full" src={videoUrl} controls playsInline />
             ) : (
               <iframe
                 width="100%"
                 height="100%"
                 src={embedUrl}
                 title={lesson.title}
-                frameBorder="0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
-              ></iframe>
+                className="w-full h-full border-0"
+              />
             )}
           </div>
+        </div>
+      ) : null}
+
+      {/* Attached PDF Card (for PDF lessons or videos with companion notes) */}
+      {pdfUrl && (
+        <div className="rounded-2xl bg-[#FFF0E5] border border-[#F5D6BE] p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#1F1B18]">
+                {isPdf ? "Study document (PDF)" : "Companion PDF notes"}
+              </h3>
+              <p className="text-xs text-[#6B4A35] mt-0.5">
+                Open on your device for easy reading and zooming, or preview right here.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={pdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                Open PDF
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowPdfPreview((v) => !v)}
+                className="btn-secondary"
+              >
+                <Eye className="w-4 h-4" aria-hidden="true" />
+                {showPdfPreview ? "Hide preview" : "Preview"}
+              </button>
+              <a
+                href={pdfUrl.replace("/raw/upload/", "/raw/upload/fl_attachment/")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                Save
+              </a>
+            </div>
+          </div>
+          {showPdfPreview && (
+            <div className="rounded-xl overflow-hidden border border-[#E6DFD5] bg-white h-[60vh] min-h-[360px]">
+              <iframe
+                src={`https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`}
+                title={`${lesson.title} PDF preview`}
+                sandbox="allow-scripts allow-same-origin allow-popups"
+                className="w-full h-full border-0"
+              />
+            </div>
+          )}
         </div>
       )}
 
-      {/* Lesson Content */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {/* Main Content */}
-        <div className="md:col-span-2 space-y-6">
-          {/* About Section */}
-          <div className="bg-light-card rounded-lg shadow p-6">
-            <h2 className="text-2xl font-bold text-light-text mb-4">About this lesson</h2>
-            <p className="text-light-text-secondary leading-relaxed">{lesson.description}</p>
-          </div>
+      {/* Additional notes inside a video/pdf lesson */}
+      {!isText && lesson.content && <TextLessonBody content={lesson.content} />}
 
-          {/* Notes Section */}
-          {lesson.notesPdfUrl && (
-            <div className="bg-brand-50 rounded-lg shadow p-6 border-l-4 border-brand-600">
-              <h3 className="text-xl font-bold text-light-text mb-3">Lesson Notes</h3>
-              <p className="text-light-text-secondary mb-4">Download the PDF notes for this lesson</p>
-              <a
-                href={lesson.notesPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block bg-brand-600 hover:bg-brand-700 text-white px-6 py-2 rounded-lg font-semibold transition"
-              >
-                Download PDF
-              </a>
-            </div>
+      {/* Bottom Action Bar — thumb friendly on phones */}
+      <div className="pt-4 border-t border-[#EFE9E0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 order-2 sm:order-1">
+          {prevLesson && onSelectLesson && (
+            <button
+              type="button"
+              onClick={() => onSelectLesson(prevLesson)}
+              className="btn-secondary flex-1 sm:flex-initial justify-center"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Previous
+            </button>
           )}
-
-          {/* Learning Objectives */}
-          <div className="bg-emerald-50 rounded-lg shadow p-6 border-l-4 border-emerald-600">
-            <h3 className="text-xl font-bold text-light-text mb-4">What You'll Learn</h3>
-            <ul className="space-y-2">
-              <li className="text-light-text-secondary flex items-start gap-2">
-                <span className="text-emerald-700 mt-0.5">✓</span>
-                <span>Understand the key concepts of this lesson</span>
-              </li>
-              <li className="text-light-text-secondary flex items-start gap-2">
-                <span className="text-emerald-700 mt-0.5">✓</span>
-                <span>Apply the knowledge to real-world scenarios</span>
-              </li>
-              <li className="text-light-text-secondary flex items-start gap-2">
-                <span className="text-emerald-700 mt-0.5">✓</span>
-                <span>Complete the associated assessments</span>
-              </li>
-            </ul>
-          </div>
+          {nextLesson && onSelectLesson && (
+            <button
+              type="button"
+              onClick={() => onSelectLesson(nextLesson)}
+              className="btn-secondary flex-1 sm:flex-initial justify-center"
+            >
+              Next lesson
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        {/* Sidebar */}
-        <div className="md:col-span-1 space-y-4">
-          {/* Complete Button */}
-          <button
-            type="button"
-            onClick={handleMarkComplete}
-            disabled={isCompleted || completing}
-            className={`w-full py-3 rounded-lg font-semibold transition inline-flex items-center justify-center gap-2 ${
-              isCompleted
-                ? "bg-emerald-600 text-white cursor-default"
-                : completing
-                  ? "bg-brand-400 text-white cursor-wait"
-                  : "bg-brand-600 hover:bg-brand-700 text-white"
-            }`}
-          >
-            {isCompleted ? (
-              <>
-                <CheckCircle className="w-5 h-5" aria-hidden="true" />
-                <span>Completed</span>
-              </>
-            ) : completing ? (
-              "Saving..."
-            ) : (
-              "Mark as Complete"
-            )}
-          </button>
-
-          {/* Lesson Info Card */}
-          <div className="bg-light-card rounded-lg shadow p-4 space-y-3">
-            <div>
-              <p className="text-sm text-light-text-secondary">Duration</p>
-              <p className="text-lg font-bold text-light-text">{lesson.duration} minutes</p>
-            </div>
-            <div>
-              <p className="text-sm text-light-text-secondary">Type</p>
-              <p className="text-lg font-bold text-light-text">
-                {lesson.type === "PDF" ? "PDF Notes" : "Video Lesson"}
-              </p>
-            </div>
-            {lesson.isPreviewFree && (
-              <div>
-                <p className="text-sm text-light-text-secondary">Access</p>
-                <p className="text-lg font-bold text-emerald-700">Free Preview</p>
-              </div>
-            )}
-          </div>
-
-          {/* Resources */}
-          <div className="bg-light-card rounded-lg shadow p-4">
-            <h4 className="font-bold text-light-text mb-3">Resources</h4>
-            <div className="space-y-2">
-              {lesson.notesPdfUrl && (
-                <a
-                  href={lesson.notesPdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-blue-600 hover:underline text-sm"
-                >
-                  <NotebookPen className="inline mr-2" />
-                  Lesson Notes (PDF)
-                </a>
-              )}
-              <button className="block text-blue-600 hover:underline text-sm w-full text-left">
-                <BadgeQuestionMark className="inline mr-2" />
-                Quiz Available
-              </button>
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!isCompleted && !completing) onComplete();
+          }}
+          disabled={isCompleted || completing}
+          className={`order-1 sm:order-2 py-2.5 px-5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors min-h-[44px] ${
+            isCompleted
+              ? "bg-[#EAF4EC] text-[#166534] border border-[#BBF7D0] cursor-default"
+              : "btn-primary"
+          }`}
+        >
+          {isCompleted ? (
+            <>
+              <Check className="w-4 h-4" aria-hidden="true" />
+              Lesson completed
+            </>
+          ) : completing ? (
+            "Saving..."
+          ) : (
+            <>
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              Mark complete
+            </>
+          )}
+        </button>
       </div>
     </div>
   );

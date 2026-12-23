@@ -1,129 +1,91 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { useAuth } from "../../context/AuthContext";
+import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import {
-  getModulesByCourse,
-  getLessonsByModule,
-  getCourseProgress,
-  getProgressByLesson,
-  markLessonComplete,
-  getCourseById,
-} from "../../services/api";
-import Layout from "../../components/Layout";
-import ModuleSidebar from "../../components/ModuleSidebar";
-import LessonViewer from "../../components/LessonViewer";
-import ProgressBar from "../../components/ProgressBar";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAuth } from "@/context/AuthContext";
+import { getCourseProgress, markLessonComplete } from "@/services/api";
+import { queryKeys, STALE } from "@/lib/queryClient";
+import { fetchCourseOutline } from "@/lib/queries";
+import Layout from "@/components/Layout";
+import ModuleSidebar from "@/components/ModuleSidebar";
+import LessonViewer from "@/components/LessonViewer";
+import ProgressBar from "@/components/ProgressBar";
+import { EmptyState, Spinner } from "@/components/ui";
 
 const CourseLearning = () => {
   const { user } = useAuth();
   const { courseId } = useParams();
-  const [course, setCourse] = useState(null);
-  const [modules, setModules] = useState([]);
+  const queryClient = useQueryClient();
   const [selectedModule, setSelectedModule] = useState(null);
   const [selectedLesson, setSelectedLesson] = useState(null);
-  const [totalLessons, setTotalLessons] = useState(0);
-  const [completedLessonIds, setCompletedLessonIds] = useState([]);
-  const [progress, setProgress] = useState(0);
   const [markingComplete, setMarkingComplete] = useState(false);
-  const [loading, setLoading] = useState(true);
 
-  const loadCourseData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [courseRes, modulesRes] = await Promise.all([
-        getCourseById(courseId),
-        getModulesByCourse(courseId),
-      ]);
-      setCourse(courseRes.data);
+  const outlineQ = useQuery({
+    queryKey: queryKeys.courseOutline(courseId),
+    enabled: Boolean(courseId),
+    staleTime: STALE.CATALOG,
+    queryFn: () => fetchCourseOutline(courseId),
+  });
 
-      const modulesList = modulesRes.data || [];
-      setModules(modulesList);
+  const course = outlineQ.data?.course || null;
+  const modules = outlineQ.data?.modules || [];
+  const lessonsByModule = outlineQ.data?.lessonsByModule || {};
+  const totalLessons = outlineQ.data?.totalLessons || 0;
 
-      if (modulesList.length > 0) {
-        setSelectedModule(modulesList[0]);
-      }
+  const progressQ = useQuery({
+    queryKey: ["course-progress", user?.uid, courseId],
+    enabled: Boolean(user?.uid && courseId) && outlineQ.isSuccess,
+    queryFn: async () => {
+      const res = await getCourseProgress(user.uid, courseId, totalLessons);
+      return {
+        completedLessonIds: Array.isArray(res.data?.completedLessonIds)
+          ? res.data.completedLessonIds
+          : [],
+        progressPercentage: Number(res.data?.progressPercentage || 0),
+      };
+    },
+  });
 
-      const lessonLists = await Promise.all(
-        modulesList.map((m) =>
-          getLessonsByModule(m.id)
-            .then((r) => r.data || [])
-            .catch(() => [])
-        )
-      );
-      const allLessons = lessonLists.flat();
-      const count = allLessons.length;
-      setTotalLessons(count);
+  const completedLessonIds = progressQ.data?.completedLessonIds || [];
+  const progress = progressQ.data?.progressPercentage || 0;
+  const loading = outlineQ.isLoading;
 
-      if (user) {
-        const progressRes = await getCourseProgress(user.uid, courseId, count);
-        const ids = progressRes.data?.completedLessonIds;
-        if (Array.isArray(ids)) {
-          setCompletedLessonIds(ids);
-        }
-        setProgress(progressRes.data?.progressPercentage || 0);
-      }
-    } catch (error) {
-      toast.error("Failed to load course: " + error.message);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    setSelectedModule(null);
+    setSelectedLesson(null);
+  }, [courseId]);
+
+  useEffect(() => {
+    if (modules.length > 0 && !selectedModule) {
+      setSelectedModule(modules[0]);
     }
-  }, [courseId, user]);
-
-  useEffect(() => {
-    loadCourseData();
-  }, [loadCourseData]);
-
-  // Fallback sync when switching lessons (handles backends without completedLessonIds)
-  useEffect(() => {
-    if (!user || !selectedLesson) return;
-    let cancelled = false;
-    getProgressByLesson(user.uid, selectedLesson.id)
-      .then((res) => {
-        if (cancelled) return;
-        const done = Boolean(res.data?.completed);
-        setCompletedLessonIds((prev) => {
-          if (done && !prev.includes(selectedLesson.id)) {
-            return [...prev, selectedLesson.id];
-          }
-          if (!done && prev.includes(selectedLesson.id)) {
-            return prev.filter((id) => id !== selectedLesson.id);
-          }
-          return prev;
-        });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user, selectedLesson]);
+    if (!selectedLesson) {
+      const firstLesson = modules.flatMap((m) => lessonsByModule[m.id] || [])[0];
+      if (firstLesson) setSelectedLesson(firstLesson);
+    }
+  }, [modules, lessonsByModule, selectedModule, selectedLesson]);
 
   const handleLessonComplete = async () => {
-    if (!selectedLesson || !user || markingComplete) return;
+    if (!selectedLesson || !user?.uid || markingComplete) return;
     const lessonId = selectedLesson.id;
-
     try {
       setMarkingComplete(true);
       await markLessonComplete(user.uid, courseId, lessonId);
-
-      setCompletedLessonIds((prev) =>
-        prev.includes(lessonId) ? prev : [...prev, lessonId]
-      );
-
-      const progressRes = await getCourseProgress(
-        user.uid,
-        courseId,
-        totalLessons
-      );
-      if (Array.isArray(progressRes.data?.completedLessonIds)) {
-        setCompletedLessonIds(progressRes.data.completedLessonIds);
-      }
-      setProgress(progressRes.data?.progressPercentage || 0);
-      toast.success("Lesson marked as completed!");
+      const nextCompleted = completedLessonIds.includes(lessonId)
+        ? completedLessonIds
+        : [...completedLessonIds, lessonId];
+      const nextPct = totalLessons > 0 ? Math.min(100, (nextCompleted.length / totalLessons) * 100) : 0;
+      queryClient.setQueryData(["course-progress", user.uid, courseId], {
+        completedLessonIds: nextCompleted,
+        progressPercentage: nextPct,
+      });
+      queryClient.invalidateQueries({ queryKey: ["course-progress-map", user.uid] });
+      toast.success("Lesson marked complete");
     } catch (error) {
-      toast.error("Failed to mark lesson complete: " + error.message);
+      toast.error(error.message || "Failed to mark lesson complete");
     } finally {
       setMarkingComplete(false);
     }
@@ -131,54 +93,55 @@ const CourseLearning = () => {
 
   if (loading) {
     return (
-      <Layout title="Course Content">
-        <div className="flex justify-center items-center h-96">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-brand-600 border-t-transparent"></div>
+      <Layout title="Course player">
+        <div className="flex items-center justify-center py-24">
+          <Spinner size="lg" />
         </div>
       </Layout>
     );
   }
 
+  const orderedLessons = modules.flatMap((m) => lessonsByModule[m.id] || []);
+  const currentIdx = selectedLesson ? orderedLessons.findIndex((l) => l.id === selectedLesson.id) : -1;
+  const prevLesson = currentIdx > 0 ? orderedLessons[currentIdx - 1] : null;
+  const nextLesson = currentIdx >= 0 && currentIdx < orderedLessons.length - 1 ? orderedLessons[currentIdx + 1] : null;
+
+  const handleSelectLessonAndModule = (lesson) => {
+    setSelectedLesson(lesson);
+    const parentMod = modules.find((m) => (lessonsByModule[m.id] || []).some((l) => l.id === lesson.id));
+    if (parentMod) setSelectedModule(parentMod);
+  };
+
   return (
-    <Layout title={course?.title || "Course Content"}>
-      <div className="flex h-screen bg-light-bg dark:bg-surface">
-        {/* Sidebar */}
+    <Layout
+      title={course?.title || "Course"}
+      subtitle={course?.description}
+    >
+      <div className="surface-card overflow-hidden flex flex-col lg:flex-row min-h-[620px]">
         <ModuleSidebar
           modules={modules}
+          lessonsByModule={lessonsByModule}
           selectedModule={selectedModule}
+          selectedLesson={selectedLesson}
+          completedLessonIds={completedLessonIds}
           onSelectModule={setSelectedModule}
-          onSelectLesson={setSelectedLesson}
+          onSelectLesson={handleSelectLessonAndModule}
         />
 
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="bg-white dark:bg-surface-card shadow-sm border-b border-light-border dark:border-surface-border">
-            <div className="p-6">
-              <h1 className="text-3xl font-bold text-light-text dark:text-white">
-                {course?.title}
-              </h1>
-              <p className="text-light-text-secondary dark:text-slate-400 mt-2">
-                {course?.description}
-              </p>
-
-              {/* Progress Bar */}
-              <div className="mt-6">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-semibold text-light-text-secondary dark:text-slate-400">
-                    Overall Progress ({completedLessonIds.length}/{totalLessons} lessons)
-                  </span>
-                  <span className="text-sm font-bold text-brand-700">
-                    {progress.toFixed(1)}%
-                  </span>
-                </div>
-                <ProgressBar progress={progress} />
-              </div>
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="px-5 sm:px-6 py-4 border-b border-[#EFE9E0] bg-[#FAF7F2]">
+            <div className="flex items-center justify-between gap-2 text-xs mb-2">
+              <span className="font-medium text-[#524B45]">
+                Overall progress ({completedLessonIds.length} of {totalLessons} lessons)
+              </span>
+              <span className="font-semibold text-[#9A3412] tabular-nums">
+                {Math.round(progress)}%
+              </span>
             </div>
+            <ProgressBar progress={progress} color={progress >= 100 ? "success" : "brand"} />
           </div>
 
-          {/* Lesson Viewer */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 p-4 sm:p-7 overflow-y-auto">
             {selectedLesson ? (
               <LessonViewer
                 key={selectedLesson.id}
@@ -186,15 +149,16 @@ const CourseLearning = () => {
                 isCompleted={completedLessonIds.includes(selectedLesson.id)}
                 completing={markingComplete}
                 onComplete={handleLessonComplete}
+                prevLesson={prevLesson}
+                nextLesson={nextLesson}
+                onSelectLesson={handleSelectLessonAndModule}
               />
             ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center text-light-text-secondary">
-                  <p className="text-light-text-secondary text-lg">
-                    Select a lesson to start learning
-                  </p>
-                </div>
-              </div>
+              <EmptyState
+                icon={<BookOpen />}
+                title="Select a lesson"
+                description="Choose a module and lesson from the outline to start learning."
+              />
             )}
           </div>
         </div>

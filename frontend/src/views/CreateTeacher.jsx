@@ -1,98 +1,106 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import Layout from "../components/Layout";
-import { createTeacher } from "../services/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import toast from "react-hot-toast";
+import Layout from "@/components/Layout";
+import { SectionCard } from "@/components/ui";
+import { createTeacher } from "@/services/api";
+import { queryKeys } from "@/lib/queryClient";
 
 export default function CreateTeacher() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-  
   const [form, setForm] = useState({
     name: "",
     email: searchParams.get("email") || "",
   });
 
-  // Re-sync if URL params change
   useEffect(() => {
     const emailParam = searchParams.get("email");
-    if (emailParam) {
-      setForm(prev => ({ ...prev, email: emailParam }));
-    }
+    if (emailParam) setForm((prev) => ({ ...prev, email: emailParam }));
   }, [searchParams]);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim()) {
+      toast.error("Please fill in both name and email.");
+      return;
+    }
+    try {
+      setLoading(true);
+      await createTeacher({ name: form.name.trim(), email: form.email.trim() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.allUsers }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.adminDashboard }),
+      ]);
+      toast.success("Teacher account created and invite sent");
+      router.push("/admin/users");
+    } catch (err) {
+      toast.error(err?.message || "Failed to create teacher account");
+    } finally {
+      setLoading(false);
+    }
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (!form.name || !form.email) {
-    toast.error("Please fill all fields");
-    return;
-  }
-
-  try {
-    setLoading(true);
-    await createTeacher(form);
-    toast.success("Teacher account created successfully");
-    router.push("/admin/users");
-  } catch (err) {
-    console.error("Create teacher failed:", err);
-    toast.error(err?.message || "Failed to create teacher account");
-  } finally {
-    setLoading(false);
-  }
-};
   return (
-    <Layout 
-      title="Create Teacher Account" 
-      subtitle="Provision a new account. An invitation link will be sent to the email provided."
+    <Layout
+      title="Add teacher"
+      subtitle="Provision a teacher account and send an onboarding invite link"
+      actions={
+        <Link href="/admin/users" className="btn-secondary">
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Back to users
+        </Link>
+      }
     >
-      <div className="max-w-full mx-auto">
-        <div className="glass-card p-8 animate-fade-in border border-light-border ">
-          <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="max-w-xl">
+        <SectionCard title="Teacher details">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-light-text dark:text-surface-text mb-2">
-                Teacher Full Name
+              <label htmlFor="ct-name" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Full name
               </label>
               <input
+                id="ct-name"
                 name="name"
                 value={form.name}
-                onChange={handleChange}
-                placeholder="Jane Doe"
-                className="input-field w-full"
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                placeholder="Priya Sharma"
+                className="input-field"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-light-text dark:text-surface-text mb-2">
+              <label htmlFor="ct-email" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
                 Email address
               </label>
               <input
+                id="ct-email"
                 name="email"
                 type="email"
                 value={form.email}
-                onChange={handleChange}
-                placeholder="jane@example.com"
-                className="input-field w-full"
+                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                placeholder="priya@example.com"
+                className="input-field"
                 required
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full py-3.5 flex items-center justify-center gap-2"
-            >
-              {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : "Create Teacher Account"}
-            </button>
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <Link href="/admin/users" className="btn-ghost">Cancel</Link>
+              <button type="submit" disabled={loading} className="btn-primary">
+                {loading ? "Creating..." : "Create teacher account"}
+              </button>
+            </div>
           </form>
-        </div>
+        </SectionCard>
       </div>
     </Layout>
   );

@@ -1,184 +1,275 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Layout from "../../components/Layout";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getAllCourses, createCourse, updateCourse, deleteCourse, getEnrollmentsByCourse, getAllUsers, getUserById, updateCourseStatus } from "../../services/api";
-import { CardSkeleton, EmptyState, Badge, Modal } from "../../components/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Plus } from "lucide-react";
 import toast from "react-hot-toast";
-import { CheckIcon, XIcon, SquareCheckIcon, Notebook } from "lucide-react";
+import Layout from "@/components/Layout";
+import {
+  Badge,
+  CardSkeleton,
+  EmptyState,
+  FilterTabs,
+  Modal,
+  SectionCard,
+  StatCard,
+  Table,
+} from "@/components/ui";
+import { usePlatformConfig } from "@/context/PlatformConfigContext";
+import {
+  getAllCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+  getEnrollmentsByCourse,
+  getAllUsers,
+  getUserById,
+  updateCourseStatus,
+} from "@/services/api";
+import { queryKeys, STALE } from "@/lib/queryClient";
+
+const EMPTY_FORM = {
+  title: "",
+  description: "",
+  category: "programming",
+  price: 0,
+  maxStudents: 30,
+  teacherId: "",
+  teacherIds: [],
+  duration: 0,
+  level: "beginner",
+  format: "hybrid",
+  totalClasses: 0,
+  modules: "",
+  isPublished: true,
+};
+
 export default function AdminCourses() {
   const router = useRouter();
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { formatMoney, currencySymbol } = usePlatformConfig();
+
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-  const [form, setForm] = useState({
-    title: "", description: "", category: "general", price: 0,
-    maxStudents: 30, teacherIds: [], teacherId: "",
-    duration: 0, level: "beginner", totalClasses: 0, modules: "",
-  });
-  const [users, setUsers] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+
   const [detailsCourse, setDetailsCourse] = useState(null);
   const [courseStudents, setCourseStudents] = useState([]);
-  const [loadingDetails, setLoadingDetails] = useState(false);
   const [detailsTeachers, setDetailsTeachers] = useState([]);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
-  const fetchCourses = async () => {
-    try {
-      const res = await getAllCourses();
-      const allCourses = res.data || [];
-      const enrollPromises = allCourses.map(c =>
-        getEnrollmentsByCourse(c.id)
-          .then(r => ({ id: c.id, count: (r.data || []).length }))
-          .catch(() => ({ id: c.id, count: 0 }))
+  const coursesQ = useQuery({
+    queryKey: queryKeys.courses,
+    queryFn: () => getAllCourses().then((r) => r.data || []),
+    staleTime: STALE.CATALOG,
+  });
+  const usersQ = useQuery({
+    queryKey: queryKeys.allUsers,
+    queryFn: () => getAllUsers().then((r) => r.data || []),
+  });
+
+  const rawCourses = coursesQ.data || [];
+  const courseIdsKey = rawCourses.map((c) => c.id).join(",");
+
+  const countsQ = useQuery({
+    queryKey: ["enrollments", "counts", courseIdsKey],
+    enabled: rawCourses.length > 0,
+    queryFn: async () => {
+      const results = await Promise.all(
+        rawCourses.map((c) =>
+          queryClient
+            .fetchQuery({
+              queryKey: queryKeys.enrollmentsByCourse(c.id),
+              queryFn: () => getEnrollmentsByCourse(c.id).then((r) => r.data || []),
+            })
+            .then((list) => [c.id, list.length])
+            .catch(() => [c.id, 0])
+        )
       );
-      const enrollResults = await Promise.all(enrollPromises);
-      const enrollMap = {};
-      enrollResults.forEach(er => { enrollMap[er.id] = er.count; });
-      const coursesWithStats = allCourses.map((c) => ({
-        ...c,
-        teacherCount: (Array.isArray(c.teacherIds) && c.teacherIds.length) ||
-          (typeof c.teacherId === 'string' && c.teacherId.trim() !== '' ? 1 : 0),
-        studentCount: enrollMap[c.id] || 0,
-        totalSeats: c.maxStudents || 30,
-      }));
-      setCourses(coursesWithStats);
-    } catch (err) {
-      toast.error("Failed to load courses");
-    } finally {
-      setLoading(false);
-    }
-  };
+      return Object.fromEntries(results);
+    },
+  });
 
-  useEffect(() => {
-    fetchCourses();
-    (async () => {
-      try {
-        const u = await getAllUsers();
-        setUsers(u.data || []);
-      } catch (e) {
-        console.warn('Failed to fetch users', e);
-      }
-    })();
-  }, []);
+  const users = usersQ.data || [];
+  const loading = coursesQ.isLoading;
+  const courses = useMemo(() => {
+    const enrollMap = countsQ.data || {};
+    return rawCourses.map((c) => ({
+      ...c,
+      teacherCount:
+        (Array.isArray(c.teacherIds) && c.teacherIds.length) ||
+        (typeof c.teacherId === "string" && c.teacherId.trim() !== "" ? 1 : 0),
+      studentCount: enrollMap[c.id] || 0,
+    }));
+  }, [rawCourses, countsQ.data]);
 
-  const usersMap = React.useMemo(() => {
+  const fetchCourses = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.courses }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminDashboard }),
+    ]);
+
+  const usersMap = useMemo(() => {
     const m = {};
-    (users || []).forEach(u => { m[u.uid || u.id] = u; });
+    users.forEach((u) => {
+      m[u.uid || u.id] = u;
+    });
     return m;
   }, [users]);
 
-  const teacherList = React.useMemo(() => {
-    return (users || []).filter(u =>
-      u.role?.toLowerCase() === 'teacher' || u.role?.toLowerCase() === 'admin'
-    );
-  }, [users]);
+  const teacherList = useMemo(
+    () =>
+      users.filter(
+        (u) => u.role?.toLowerCase() === "teacher" || u.role?.toLowerCase() === "admin"
+      ),
+    [users]
+  );
 
-  const categories = React.useMemo(() => {
-    const map = {};
-    (courses || []).forEach(c => {
-      const k = c.category || 'general';
-      map[k] = (map[k] || 0) + 1;
+  const categoryTabs = useMemo(() => {
+    const counts = { all: courses.length };
+    courses.forEach((c) => {
+      const k = (c.category || "general").toLowerCase();
+      counts[k] = (counts[k] || 0) + 1;
     });
-    return map;
+    return Object.entries(counts).map(([id, count]) => ({
+      id,
+      label: id === "all" ? "All" : id,
+      count,
+    }));
   }, [courses]);
+
+  const filtered = useMemo(
+    () =>
+      courses.filter(
+        (c) =>
+          selectedCategory === "all" ||
+          (c.category || "general").toLowerCase() === selectedCategory
+      ),
+    [courses, selectedCategory]
+  );
 
   const openCourseDetails = async (course) => {
     setDetailsCourse(course);
     setLoadingDetails(true);
     try {
-      const res = await getEnrollmentsByCourse(course.id);
-      const enrolls = res.data || [];
-      setCourseStudents(enrolls.map(en => ({ ...en, user: usersMap[en.userId] || null })));
-      const teacherIds = (Array.isArray(course.teacherIds) && course.teacherIds.length)
-        ? course.teacherIds : (course.teacherId ? [course.teacherId] : []);
-      if (teacherIds.length) {
-        const missing = teacherIds.filter(tid => !usersMap[tid]);
-        const fetched = await Promise.all(
-          missing.map(id => getUserById(id).then(r => ({ id, user: r.data })).catch(() => ({ id, user: null })))
-        );
-        const fetchedMap = {};
-        fetched.forEach(f => { fetchedMap[f.id] = f.user; });
-        setDetailsTeachers(teacherIds.map(id => usersMap[id] || fetchedMap[id] || null));
-      } else {
-        setDetailsTeachers([]);
-      }
-    } catch (e) {
+      const enrolls = await queryClient.fetchQuery({
+        queryKey: queryKeys.enrollmentsByCourse(course.id),
+        queryFn: () => getEnrollmentsByCourse(course.id).then((r) => r.data || []),
+      });
+      setCourseStudents(
+        enrolls.map((en) => ({
+          ...en,
+          user: usersMap[en.studentId || en.userId] || null,
+        }))
+      );
+      const teacherIds =
+        Array.isArray(course.teacherIds) && course.teacherIds.length
+          ? course.teacherIds
+          : course.teacherId
+            ? [course.teacherId]
+            : [];
+      const missing = teacherIds.filter((tid) => !usersMap[tid]);
+      const fetched = await Promise.all(
+        missing.map((id) =>
+          getUserById(id)
+            .then((r) => [id, r.data])
+            .catch(() => [id, null])
+        )
+      );
+      const fetchedMap = Object.fromEntries(fetched);
+      setDetailsTeachers(teacherIds.map((id) => usersMap[id] || fetchedMap[id] || null));
+    } catch {
       setCourseStudents([]);
+      setDetailsTeachers([]);
     } finally {
       setLoadingDetails(false);
     }
   };
 
-  const closeDetails = () => {
-    setDetailsCourse(null);
-    setCourseStudents([]);
-    setDetailsTeachers([]);
-  };
-
   const handleOpenModal = (course = null) => {
     if (course) {
       setEditingId(course.id);
+      const existingIds = Array.isArray(course.teacherIds)
+        ? [...new Set(course.teacherIds.filter(Boolean))]
+        : course.teacherId
+          ? [course.teacherId]
+          : [];
       setForm({
-        title: course.title || "", description: course.description || "",
-        category: course.category || "general", price: course.price || 0,
+        title: course.title || "",
+        description: course.description || "",
+        category: course.category || "general",
+        price: course.price || 0,
         maxStudents: course.maxStudents || 30,
-        teacherIds: course.teacherIds || (course.teacherId ? [course.teacherId] : []),
-        teacherId: course.teacherId || "", duration: course.duration || 0,
-        level: course.level || "beginner", totalClasses: course.totalClasses || 0,
+        teacherId: course.teacherId || existingIds[0] || "",
+        teacherIds: existingIds,
+        duration: course.duration || 0,
+        level: course.level || "beginner",
+        format: course.format || "hybrid",
+        totalClasses: course.totalClasses || 0,
         modules: course.modules || "",
+        isPublished: course.isPublished !== false,
       });
     } else {
       setEditingId(null);
-      setForm({
-        title: "", description: "", category: "general", price: 0,
-        maxStudents: 30, teacherIds: [], teacherId: "",
-        duration: 0, level: "beginner", totalClasses: 0, modules: "",
-      });
+      setForm(EMPTY_FORM);
     }
     setShowModal(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.description) {
-      toast.error("Please fill in all fields");
+    if (!form.title.trim() || !form.description.trim()) {
+      toast.error("Please enter a title and description.");
       return;
     }
     try {
-      const payload = { ...form, price: parseFloat(form.price) || 0 };
-      if (payload.maxStudents > 120) payload.maxStudents = 120;
+      const mergedTeacherIds = [
+        ...new Set(
+          [form.teacherId, ...(Array.isArray(form.teacherIds) ? form.teacherIds : [])].filter(Boolean)
+        ),
+      ];
+      const primaryTeacherId = form.teacherId || mergedTeacherIds[0] || "";
+      const assignedTeacher = teacherList.find((t) => (t.uid || t.id) === primaryTeacherId);
+      const payload = {
+        ...form,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        price: parseFloat(form.price) || 0,
+        maxStudents: Math.min(Math.max(parseInt(form.maxStudents, 10) || 30, 1), 120),
+        duration: parseInt(form.duration, 10) || 0,
+        totalClasses: parseInt(form.totalClasses, 10) || 0,
+        teacherId: primaryTeacherId,
+        teacherIds: mergedTeacherIds,
+        teacherName: assignedTeacher?.name || undefined,
+        isPublished: form.isPublished !== false,
+      };
       if (editingId) {
         await updateCourse(editingId, payload);
-        toast.success("Course updated!" + <CheckIcon />);
+        toast.success("Course updated");
       } else {
         await createCourse({
           ...payload,
-          id: `course_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          id: `course_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         });
-        toast.success("Course created! " + <CheckIcon />);
+        toast.success("Course created");
       }
       setShowModal(false);
-      setForm({ title: "", description: "", category: "general", price: 0, maxStudents: 30, teacherIds: [], duration: 0, level: "beginner", totalClasses: 0, modules: "" });
+      setForm(EMPTY_FORM);
       await fetchCourses();
     } catch (err) {
-      let errorMessage = "Failed to save course";
-      if (err.status === 403) errorMessage = <XIcon /> + " Access Denied: No teacher permissions";
-      else if (err.status === 401) errorMessage = <XIcon /> + " Unauthorized: Please log in again";
-      else if (err.message) errorMessage = err.message;
-      toast.error(errorMessage);
+      toast.error(err.message || "Failed to save course");
     }
   };
 
   const handleTogglePublish = async (id, currentStatus) => {
     try {
       await updateCourseStatus(id, !currentStatus);
-      toast.success(currentStatus ? "Course unpublished" : "Course published!" + <SquareCheckIcon />);
-      fetchCourses();
-    } catch (err) {
+      toast.success(currentStatus ? "Course moved to draft" : "Course published");
+      await fetchCourses();
+    } catch {
       toast.error("Failed to update course status");
     }
   };
@@ -188,8 +279,8 @@ export default function AdminCourses() {
     setDeletingId(id);
     try {
       await deleteCourse(id);
-      toast.success("Course deleted!");
-      setCourses((prev) => prev.filter((c) => c.id !== id));
+      toast.success("Course deleted");
+      await fetchCourses();
     } catch (err) {
       toast.error(err.message || "Failed to delete course");
     } finally {
@@ -197,289 +288,340 @@ export default function AdminCourses() {
     }
   };
 
-  const totalStudents = courses.reduce((sum, c) => sum + c.studentCount, 0);
-  const avgStudentsPerCourse = courses.length > 0 ? Math.round(totalStudents / courses.length) : 0;
-  const totalTeachers = courses.reduce((sum, c) => sum + c.teacherCount, 0);
+  const totalEnrollments = courses.reduce((sum, c) => sum + c.studentCount, 0);
+  const avgEnrollments = courses.length > 0 ? Math.round(totalEnrollments / courses.length) : 0;
+  const totalAssignedTeachers = courses.reduce((sum, c) => sum + c.teacherCount, 0);
+
+  const columns = [
+    {
+      key: "title",
+      label: "Course",
+      render: (val, row) => (
+        <div>
+          <button
+            type="button"
+            onClick={() => openCourseDetails(row)}
+            className="font-semibold text-[#1F1B18] hover:text-[#9A3412] text-left"
+          >
+            {val}
+          </button>
+          <div className="text-xs text-[#665E57]">
+            {(() => {
+              const ids = [...new Set([row.teacherId, ...(row.teacherIds || [])].filter(Boolean))];
+              if (ids.length === 0) return row.teacherName || "Unassigned";
+              const names = ids.map((id) => usersMap[id]?.name || (id === row.teacherId ? row.teacherName : null)).filter(Boolean);
+              if (names.length === 0) return `${ids.length} assigned`;
+              return ids.length > 1 ? `${names[0]} +${ids.length - 1}` : names[0];
+            })()}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "category",
+      label: "Category",
+      render: (val, row) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="neutral">{val || "general"}</Badge>
+          {row.format === "text" && <Badge variant="info">Text</Badge>}
+          {row.format === "live" && <Badge variant="brand">Live</Badge>}
+        </div>
+      ),
+    },
+    {
+      key: "price",
+      label: "Price",
+      cellClassName: "font-semibold tabular-nums",
+      render: (val) => (val > 0 ? formatMoney(val) : "Free"),
+    },
+    {
+      key: "studentCount",
+      label: "Students",
+      cellClassName: "tabular-nums text-[#524B45]",
+      render: (val, row) => `${val} / ${row.maxStudents || 30}`,
+    },
+    {
+      key: "isPublished",
+      label: "Status",
+      render: (val, row) => (
+        <button
+          type="button"
+          onClick={() => handleTogglePublish(row.id, val)}
+          className="hover:opacity-80 transition-opacity"
+        >
+          <Badge variant={val === false ? "neutral" : "active"}>
+            {val === false ? "Draft" : "Published"}
+          </Badge>
+        </button>
+      ),
+    },
+    {
+      key: "actions",
+      label: "",
+      className: "text-right",
+      cellClassName: "text-right",
+      render: (_, row) => (
+        <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+          <button type="button" onClick={() => router.push(`/admin/content/${row.id}`)} className="btn-secondary">
+            Content
+          </button>
+          <button type="button" onClick={() => handleOpenModal(row)} className="btn-ghost">
+            Edit
+          </button>
+          <button
+            type="button"
+            disabled={deletingId === row.id}
+            onClick={() => handleDelete(row.id)}
+            className="btn-ghost text-[#B91C1C] hover:bg-[#FEF2F2]"
+          >
+            {deletingId === row.id ? "..." : "Delete"}
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <>
-      <Layout
-        title="Course Management"
-        subtitle={`${courses.length} course${courses.length !== 1 ? "s" : ""} on platform`}
-        actions={
-          <button onClick={() => handleOpenModal()} className="btn-primary">
-            + Add Course
-          </button>
-        }
-      >
-        <div className="space-y-6">
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="glass-card p-6 rounded-xl border border-light-border">
-              <p className="text-light-text-secondary text-sm mb-2">Total Courses</p>
-              <h3 className="text-3xl font-bold text-brand-700">{courses.length}</h3>
-              <p className="text-slate-500 text-xs mt-2">Active courses</p>
-            </div>
-            <div className="glass-card p-6 rounded-xl border border-light-border">
-              <p className="text-light-text-secondary text-sm mb-2">Total Students</p>
-              <h3 className="text-3xl font-bold text-emerald-700">{totalStudents}</h3>
-              <p className="text-slate-500 text-xs mt-2">Enrolled across all courses</p>
-            </div>
-            <div className="glass-card p-6 rounded-xl border border-light-border">
-              <p className="text-light-text-secondary text-sm mb-2">Avg Students/Course</p>
-              <h3 className="text-3xl font-bold text-brand-700">{avgStudentsPerCourse}</h3>
-              <p className="text-slate-500 text-xs mt-2">Average enrollment</p>
-            </div>
-            <div className="glass-card p-6 rounded-xl border border-light-border">
-              <p className="text-light-text-secondary text-sm mb-2">Total Teachers</p>
-              <h3 className="text-3xl font-bold text-amber-700">{totalTeachers}</h3>
-              <p className="text-slate-500 text-xs mt-2">Instructors on platform</p>
-            </div>
-          </div>
-
-          {/* Table */}
+    <Layout
+      title="Courses"
+      subtitle={`${courses.length} ${courses.length === 1 ? "course" : "courses"} on platform`}
+      actions={
+        <button type="button" onClick={() => handleOpenModal()} className="btn-primary">
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Add course
+        </button>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
+          ) : (
+            <>
+              <StatCard label="Total courses" value={courses.length} icon={<BookOpen />} color="brand" />
+              <StatCard label="Enrolled seats" value={totalEnrollments} color="emerald" />
+              <StatCard label="Avg per course" value={avgEnrollments} color="indigo" />
+              <StatCard label="Assigned teachers" value={totalAssignedTeachers} color="amber" />
+            </>
+          )}
+        </div>
+
+        {categoryTabs.length > 2 && (
+          <FilterTabs tabs={categoryTabs} active={selectedCategory} onChange={setSelectedCategory} />
+        )}
+
+        <SectionCard padded={false}>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} lines={2} />)}
             </div>
           ) : courses.length === 0 ? (
             <EmptyState
-              icon={<Notebook className="w-12 h-12 text-light-text-secondary" />}
+              icon={<BookOpen />}
               title="No courses yet"
-              description="Add your first course to get started"
-              action={<button onClick={() => handleOpenModal()} className="btn-primary">Create Course</button>}
+              description="Add your first course to organize live classes and curriculum."
+              action={
+                <button type="button" onClick={() => handleOpenModal()} className="btn-primary">
+                  Create course
+                </button>
+              }
             />
           ) : (
-            <div className="glass-card overflow-hidden border border-light-border">
-              <div className="mt-6 grid grid-cols-2 md:grid-cols-6 gap-4">
-                <button
-                  onClick={() => setSelectedCategory(null)}
-                  className={`p-4 rounded-lg text-left ${selectedCategory === null ? 'ring-2 ring-emerald-400 bg-light-hover/30' : 'bg-light-bg/20'}`}
-                >
-                  <p className="text-xs text-light-text-secondary uppercase">All</p>
-                  <h4 className="text-lg font-semibold mt-1">{courses.length} courses</h4>
-                </button>
-                {Object.keys(categories).map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`p-4 rounded-lg text-left ${selectedCategory === cat ? 'ring-2 ring-emerald-400 bg-light-hover/30' : 'bg-light-bg/20'}`}
-                  >
-                    <p className="text-xs text-light-text-secondary uppercase">{cat}</p>
-                    <h4 className="text-lg font-semibold mt-1">{categories[cat]} courses</h4>
-                  </button>
-                ))}
-              </div>
+            <Table columns={columns} data={filtered} emptyText="No courses in this category." />
+          )}
+        </SectionCard>
+      </div>
 
-              <table className="w-full text-left">
-                <thead className="bg-light-hover/50 text-xs uppercase text-light-text-secondary font-semibold">
-                  <tr>
-                    <th className="px-6 py-4">Course Title</th>
-                    <th className="px-6 py-4">Category</th>
-                    <th className="px-6 py-4">Price</th>
-                    <th className="px-6 py-4">Teachers</th>
-                    <th className="px-6 py-4">Students</th>
-                    <th className="px-6 py-4">Max Seats</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-light-border">
-                  {courses.filter(c => !selectedCategory || (c.category || 'general') === selectedCategory).map((course) => (
-                    <tr key={course.id} className="hover:bg-light-hover transition-all group">
-                      <td className="px-6 py-5 font-medium text-light-text">{course.title}</td>
-                      <td className="px-6 py-5"><Badge variant="info">{course.category || "General"}</Badge></td>
-                      <td className="px-6 py-5 text-emerald-700 font-semibold">₹{(course.price || 0).toFixed(2)}</td>
-                      <td className="px-6 py-5 text-center">
-                        <button onClick={() => openCourseDetails(course)}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-50 text-amber-700 text-sm font-bold">
-                          {course.teacherCount}
-                        </button>
-                      </td>
-                      <td className="px-6 py-5 text-center">
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 text-blue-700 text-sm font-bold">
-                          {course.studentCount}
-                        </span>
-                      </td>
-                      <td className="px-6 py-5">
-                        <button onClick={() => handleTogglePublish(course.id, course.isPublished)}
-                          className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-light-hover text-light-text-secondary'}`}>
-                          {course.isPublished ? "Published" : "Draft"}
-                        </button>
-                      </td>
-                      <td className="px-6 py-5 text-light-text-secondary">{course.maxStudents}</td>
-                      <td className="px-6 py-5 text-right flex items-center justify-end gap-2">
-                        <button onClick={() => handleOpenModal(course)}
-                          className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-500 hover:text-white transition-all">
-                          Edit
-                        </button>
-                        {/* Replace this button */}
-                        <button
-                          onClick={() => router.push(`/admin/content/${course.id}`)}
-                          className="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-violet-500 hover:text-white transition-all flex items-center gap-1.5">
-                          <Notebook className="w-4 h-4" />
-                          Manage Content
-                        </button>
-                        <button onClick={() => handleDelete(course.id)} disabled={deletingId === course.id}
-                          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-500 hover:text-white transition-all disabled:opacity-50">
-                          {deletingId === course.id ? "..." : "Delete"}
-                        </button>
-                        <button onClick={() => openCourseDetails(course)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-500 hover:text-white transition-all">
-                          Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {/* Add/Edit Course Modal */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingId ? "Edit course" : "Add course"}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="mc-title" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Title</label>
+            <input id="mc-title" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input-field" required />
+          </div>
+          <div>
+            <label htmlFor="mc-desc" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Description</label>
+            <textarea id="mc-desc" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field resize-none" required />
+          </div>
+          <div>
+            <label htmlFor="mc-teacher" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Primary instructor</label>
+            <select
+              id="mc-teacher"
+              value={form.teacherId}
+              onChange={(e) => {
+                const nextPrimary = e.target.value;
+                setForm((prev) => ({
+                  ...prev,
+                  teacherId: nextPrimary,
+                  teacherIds: nextPrimary
+                    ? [...new Set([nextPrimary, ...(prev.teacherIds || [])])]
+                    : prev.teacherIds || [],
+                }));
+              }}
+              className="input-field"
+            >
+              <option value="">Unassigned</option>
+              {teacherList.map((t) => (
+                <option key={t.uid || t.id} value={t.uid || t.id}>
+                  {t.name || t.email} ({t.email})
+                </option>
+              ))}
+            </select>
+          </div>
+          {teacherList.length > 1 && (
+            <div>
+              <p className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Additional teachers (co-instructors)
+              </p>
+              <div className="max-h-36 overflow-y-auto rounded-xl border border-[#E6DFD5] bg-[#FAF7F2] p-2 space-y-1">
+                {teacherList
+                  .filter((t) => (t.uid || t.id) !== form.teacherId)
+                  .map((t) => {
+                    const tid = t.uid || t.id;
+                    const checked = (form.teacherIds || []).includes(tid);
+                    return (
+                      <label
+                        key={tid}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-white cursor-pointer text-sm text-[#1F1B18]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setForm((prev) => {
+                              const current = new Set(prev.teacherIds || []);
+                              if (e.target.checked) current.add(tid);
+                              else current.delete(tid);
+                              return { ...prev, teacherIds: [...current] };
+                            });
+                          }}
+                          className="w-4 h-4 accent-[#C2410C]"
+                        />
+                        <span className="truncate">{t.name || t.email}</span>
+                      </label>
+                    );
+                  })}
+              </div>
             </div>
           )}
-        </div>
-      </Layout>
-
-      {/* ✅ Modals - Layout ke BAHAR */}
-      {showModal && (
-        <Modal
-          isOpen={showModal}
-          title={editingId ? "Edit Course" : "Add New Course"}
-          onClose={() => setShowModal(false)}
-        >
-          <div className="max-h-[65vh] overflow-y-auto pr-2">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-light-text-secondary mb-2">Course Title</label>
-                <input type="text" value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g., React Advanced Concepts" className="input-field w-full" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-light-text-secondary mb-2">Description</label>
-                <textarea value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Describe the course content..." rows={4} className="input-field w-full resize-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-light-text-secondary mb-2">Assign Primary Instructor</label>
-                <select value={form.teacherId}
-                  onChange={(e) => setForm({ ...form, teacherId: e.target.value })}
-                  className="input-field w-full cursor-pointer">
-                  <option value="">-- Select a Teacher --</option>
-                  {teacherList.map((t) => (
-                    <option key={t.uid || t.id} value={t.uid || t.id}>
-                      {t.name || t.displayName} ({t.email})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Category</label>
-                  <select value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="input-field w-full cursor-pointer">
-                    <option value="general">General</option>
-                    <option value="programming">Programming</option>
-                    <option value="design">Design</option>
-                    <option value="business">Business</option>
-                    <option value="language">Language</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Price (₹)</label>
-                  <input type="text" inputMode="decimal" value={form.price}
-                    onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^0-9.]/g, '') })}
-                    placeholder="0.00" className="input-field w-full" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Level</label>
-                  <select value={form.level}
-                    onChange={(e) => setForm({ ...form, level: e.target.value })}
-                    className="input-field w-full cursor-pointer">
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Duration (Hours)</label>
-                  <input type="number" value={form.duration}
-                    onChange={(e) => setForm({ ...form, duration: parseInt(e.target.value) || 0 })}
-                    placeholder="0" min="0" className="input-field w-full" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Total Classes</label>
-                  <input type="number" value={form.totalClasses}
-                    onChange={(e) => setForm({ ...form, totalClasses: parseInt(e.target.value) || 0 })}
-                    placeholder="0" min="0" className="input-field w-full" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-light-text-secondary mb-2">Max Students</label>
-                  <input type="number" value={form.maxStudents}
-                    onChange={(e) => {
-                      let v = parseInt(e.target.value) || 0;
-                      if (v > 120) { toast.error('Max 120 students'); v = 120; }
-                      setForm({ ...form, maxStudents: v });
-                    }}
-                    placeholder="30" min="1" className="input-field w-full" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-light-text-secondary mb-2">Course Modules</label>
-                <textarea value={form.modules}
-                  onChange={(e) => setForm({ ...form, modules: e.target.value })}
-                  placeholder="e.g., Introduction, Variables, Functions..."
-                  rows={4} className="input-field w-full resize-none" />
-              </div>
-              <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setShowModal(false)} className="btn-ghost flex-1">Cancel</button>
-                <button type="submit" className="btn-primary flex-1">
-                  {editingId ? "Update Course" : "Create Course"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </Modal>
-      )}
-
-      {detailsCourse && (
-        <Modal
-          isOpen={!!detailsCourse}
-          title={`Details: ${detailsCourse.title}`}
-          onClose={closeDetails}
-        >
-          <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-            <p className="text-sm">{detailsCourse.description}</p>
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <h4 className="font-semibold mb-2">Teachers</h4>
-              <ul className="space-y-1">
-                {detailsTeachers?.length ? (
-                  detailsTeachers.map((t, idx) => (
-                    <li key={t?.uid || t?.id || idx}>{t?.displayName || t?.name || t?.email || 'Unknown'}</li>
-                  ))
-                ) : <li className="text-light-text-secondary">No teachers assigned</li>}
-              </ul>
+              <label htmlFor="mc-cat" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Category</label>
+              <select id="mc-cat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field">
+                <option value="programming">Programming</option>
+                <option value="mathematics">Mathematics</option>
+                <option value="web-development">Web development</option>
+                <option value="design">Design</option>
+                <option value="language">Language</option>
+                <option value="general">General</option>
+              </select>
             </div>
             <div>
-              <h4 className="font-semibold mb-2">Students ({courseStudents.length})</h4>
-              {loadingDetails ? <p>Loading...</p> : (
-                <ul className="space-y-1">
-                  {courseStudents.map(s => (
-                    <li key={s.id || s.userId}>
-                      {s.user?.displayName || s.user?.name || s.userId}
-                      {s.user && <span className="text-xs text-light-text-secondary ml-2">({s.user.email})</span>}
+              <label htmlFor="mc-price" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Price ({currencySymbol})</label>
+              <input id="mc-price" type="number" min="0" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="input-field" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label htmlFor="mc-format" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Format</label>
+              <select id="mc-format" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value })} className="input-field">
+                <option value="hybrid">Live + self-paced</option>
+                <option value="text">Text & reading</option>
+                <option value="live">Live classes</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="mc-level" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Level</label>
+              <select id="mc-level" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} className="input-field">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="mc-dur" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Hours</label>
+              <input id="mc-dur" type="number" min="0" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} className="input-field" />
+            </div>
+            <div>
+              <label htmlFor="mc-max" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Max seats</label>
+              <input id="mc-max" type="number" min="1" max="120" value={form.maxStudents} onChange={(e) => setForm({ ...form, maxStudents: e.target.value })} className="input-field" />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="mc-mods" className="block text-sm font-medium text-[#1F1B18] mb-1.5">Module summary (comma-separated)</label>
+            <textarea id="mc-mods" rows={2} value={form.modules} onChange={(e) => setForm({ ...form, modules: e.target.value })} className="input-field resize-none" />
+          </div>
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button type="button" onClick={() => setShowModal(false)} className="btn-ghost">Cancel</button>
+            <button type="submit" className="btn-primary">{editingId ? "Update course" : "Create course"}</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Details Modal */}
+      <Modal
+        isOpen={Boolean(detailsCourse)}
+        onClose={() => setDetailsCourse(null)}
+        title={detailsCourse?.title || "Course details"}
+      >
+        {detailsCourse && (
+          <div className="space-y-4">
+            <p className="text-sm text-[#524B45] leading-relaxed">{detailsCourse.description}</p>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#665E57] mb-2">Teachers</h3>
+              {detailsTeachers.length ? (
+                <ul className="space-y-1 text-sm text-[#1F1B18]">
+                  {detailsTeachers.map((t, i) => (
+                    <li key={t?.uid || t?.id || i}>{t?.name || t?.email || "Unknown"}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-[#665E57]">No teachers assigned</p>
+              )}
+            </div>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#665E57] mb-2">
+                Enrolled students ({courseStudents.length})
+              </h3>
+              {loadingDetails ? (
+                <p className="text-xs text-[#665E57]">Loading...</p>
+              ) : courseStudents.length === 0 ? (
+                <p className="text-xs text-[#665E57]">No students enrolled yet.</p>
+              ) : (
+                <ul className="space-y-1 text-sm text-[#1F1B18]">
+                  {courseStudents.map((s) => (
+                    <li key={s.id || s.studentId}>
+                      {s.user?.name || s.studentId}
+                      {s.user?.email && <span className="text-xs text-[#665E57] ml-2">{s.user.email}</span>}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailsCourse;
+                  setDetailsCourse(null);
+                  handleOpenModal(target);
+                }}
+                className="btn-secondary"
+              >
+                Assign teachers
+              </button>
+              <button type="button" onClick={() => router.push(`/admin/content/${detailsCourse.id}`)} className="btn-secondary">
+                Manage content
+              </button>
+              <button type="button" onClick={() => setDetailsCourse(null)} className="btn-ghost">Close</button>
+            </div>
           </div>
-        </Modal>
-      )}
-    </>
+        )}
+      </Modal>
+    </Layout>
   );
 }

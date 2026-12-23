@@ -1,206 +1,280 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Layout from "../../components/Layout";
-import { CardSkeleton, EmptyState, Modal } from "../../components/ui";
-import { getAllCourses, enrollInCourse, createEnrollmentRequest } from "../../services/api";
+import React, { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Clock, Search, User, Users, Video, Check } from "lucide-react";
 import toast from "react-hot-toast";
-import { NotebookPen, NotebookTextIcon, Search } from "lucide-react";
+import Layout from "@/components/Layout";
+import { Badge, CardSkeleton, EmptyState, Modal, FilterTabs } from "@/components/ui";
+import { getAllCourses, createEnrollmentRequest } from "@/services/api";
+import { usePlatformConfig } from "@/context/PlatformConfigContext";
+import { queryKeys, STALE } from "@/lib/queryClient";
+
 export default function BrowseCourses() {
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { formatMoney } = usePlatformConfig();
   const [search, setSearch] = useState("");
-  const [enrolling, setEnrolling] = useState(null);
+  const [category, setCategory] = useState("all");
   const [selected, setSelected] = useState(null);
   const [requestingCourse, setRequestingCourse] = useState(null);
   const [requestMessage, setRequestMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    getAllCourses()
-      .then((r) => setCourses(r.data || []))
-      .catch(() => toast.error("Failed to load courses"))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: courses = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.courses,
+    queryFn: () => getAllCourses().then((r) => r.data || []),
+    staleTime: STALE.CATALOG,
+  });
 
-  const filtered = courses.filter(
-    (c) =>
-      c.title?.toLowerCase().includes(search.toLowerCase()) ||
-      c.description?.toLowerCase().includes(search.toLowerCase())
-  );
+  const categories = useMemo(() => {
+    const counts = { all: courses.length };
+    courses.forEach((c) => {
+      const key = (c.category || "general").toLowerCase();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return Object.entries(counts).map(([id, count]) => ({
+      id,
+      label: id === "all" ? "All" : id,
+      count,
+    }));
+  }, [courses]);
 
-  const handleEnroll = async (course) => {
-    setEnrolling(course.id);
-    try {
-      const res = await enrollInCourse(course.id);
-      toast.success(
-        typeof res.data === "string" ? res.data : "Enrolled successfully!"
-      );
-      setCourses(courses.map(c => c.id === course.id ? { ...c, enrolled: true } : c));
-      setSelected(null);
-    } catch (err) {
-      toast.error(err.message || "Enrollment failed");
-    } finally {
-      setEnrolling(null);
-    }
-  };
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return courses.filter((c) => {
+      const matchesCat = category === "all" || (c.category || "general").toLowerCase() === category;
+      const matchesQuery =
+        !q ||
+        c.title?.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q) ||
+        c.teacherName?.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [courses, search, category]);
 
-  const handleRequestEnrollment = async () => {
+  const handleRequestEnrollment = async (e) => {
+    e.preventDefault();
     if (!requestingCourse) return;
+    setSubmitting(true);
     try {
       await createEnrollmentRequest({
         courseId: requestingCourse.id,
-        message: requestMessage
+        message: requestMessage.trim(),
       });
-      toast.success("Enrollment request submitted successfully!");
+      toast.success("Enrollment request sent");
+      queryClient.invalidateQueries({ queryKey: queryKeys.enrollmentRequests });
       setRequestingCourse(null);
       setRequestMessage("");
     } catch (err) {
       toast.error(err.message || "Failed to submit request");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <Layout
-      title="Browse Courses"
-      subtitle={`Discover ${filtered.length} amazing course${filtered.length !== 1 ? "s" : ""} available`}
+      title="Browse courses"
+      subtitle={`${filtered.length} ${filtered.length === 1 ? "course" : "courses"} available`}
     >
-      {/* Search Bar */}
-      <div className="mb-8">
-        <div className="relative max-w-md">
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-light-text-secondary text-lg">
-            <Search />
-          </span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+        <div className="relative w-full md:max-w-sm">
+          <Search
+            className="w-4 h-4 text-[#665E57] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
-            type="text"
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search courses by name..."
-            className="input-field pl-12 w-full"
+            placeholder="Search by title, topic, or teacher..."
+            className="input-field pl-10"
           />
         </div>
+        {categories.length > 2 && (
+          <FilterTabs tabs={categories} active={category} onChange={setCategory} />
+        )}
       </div>
 
-      {/* Loading State */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon="◈"
-          title="No courses found"
-          description={
-            search ? `Try a different search term` : "No courses available yet. Check back soon!"
-          }
-        />
+        <div className="surface-card">
+          <EmptyState
+            icon={<BookOpen />}
+            title="No courses found"
+            description={
+              search ? "Try clearing your search or choosing another category." : "New courses will appear here once published."
+            }
+          />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((course) => (
-            <CourseCard
-              key={course.id}
-              course={course}
-              onViewDetails={() => setSelected(course)}
-              onRequest={() => setRequestingCourse(course)}
-            />
+            <article key={course.id} className="surface-card flex flex-col overflow-hidden hover:border-[#C9BFB0] transition-colors">
+              <div className="p-5 flex-1 flex flex-col">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <span className="w-10 h-10 rounded-xl bg-[#FFF0E5] text-[#C2410C] border border-[#F5D6BE] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {course.format === "text" && <Badge variant="info">Text course</Badge>}
+                    {course.category && <Badge variant="neutral">{course.category}</Badge>}
+                    {course.level && <Badge variant="brand">{course.level}</Badge>}
+                  </div>
+                </div>
+
+                <h2 className="text-[15.5px] font-semibold text-[#1F1B18] leading-snug line-clamp-2">
+                  {course.title}
+                </h2>
+                {course.teacherName && (
+                  <p className="text-xs text-[#665E57] mt-1 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{course.teacherName}</span>
+                  </p>
+                )}
+
+                <p className="text-sm text-[#524B45] leading-relaxed mt-3 line-clamp-2 flex-1">
+                  {course.description || "Structured live classes and self-paced modules."}
+                </p>
+
+                <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-[#EFE9E0] text-xs text-[#665E57]">
+                  <div className="flex items-center gap-3 tabular-nums">
+                    {course.duration > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        {course.duration}h
+                      </span>
+                    )}
+                    {course.totalClasses > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                        {course.totalClasses} classes
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-sm font-semibold text-[#1F1B18] tabular-nums">
+                    {course.price > 0 ? formatMoney(course.price) : "Free"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="px-5 py-3.5 bg-[#FAF7F2] border-t border-[#EFE9E0] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelected(course)}
+                  className="btn-secondary flex-1 justify-center"
+                >
+                  Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRequestingCourse(course)}
+                  className="btn-primary flex-1 justify-center"
+                >
+                  Request seat
+                </button>
+              </div>
+            </article>
           ))}
         </div>
       )}
 
-      {/* Course Detail Modal */}
+      {/* Course Details Modal */}
       <Modal
-        isOpen={!!selected}
+        isOpen={Boolean(selected)}
         onClose={() => setSelected(null)}
-        title={selected?.title || "Course Details"}
+        title={selected?.title || "Course details"}
+        subtitle={selected?.teacherName ? `Instructor: ${selected.teacherName}` : undefined}
       >
         {selected && (
-          <div className="space-y-6">
-            {/* Header Gradient */}
-            <div className="w-full h-32 rounded-xl bg-gradient-to-br from-brand-500/20 via-violet-500/10 to-surface-border flex items-center justify-center text-5xl">
-              📚
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              {selected.category && <Badge variant="neutral">{selected.category}</Badge>}
+              {selected.level && <Badge variant="brand">{selected.level}</Badge>}
             </div>
 
-            {/* Course Info */}
-            <div>
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h3 className="text-2xl font-display font-bold text-light-text mb-2">
-                    {selected.title}
-                  </h3>
-                  {selected.teacherName && (
-                    <p className="text-light-text-secondary text-sm"><NotebookPen className="inline-block mr-2" /> {selected.teacherName}</p>
-                  )}
+            <p className="text-sm text-[#524B45] leading-relaxed">
+              {selected.description || "No description provided."}
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                <div className="text-[11px] text-[#665E57]">Price</div>
+                <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                  {selected.price > 0 ? formatMoney(selected.price) : "Free"}
                 </div>
-                {selected.level && (
-                  <span className="px-3 py-1 bg-brand-500/20 text-brand-700 text-xs font-semibold rounded-lg">
-                    {selected.level}
-                  </span>
-                )}
               </div>
-              <p className="text-light-text-secondary text-sm leading-relaxed">
-                {selected.description || "No description provided."}
-              </p>
+              {selected.duration > 0 && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                  <div className="text-[11px] text-[#665E57]">Duration</div>
+                  <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                    {selected.duration} hrs
+                  </div>
+                </div>
+              )}
+              {selected.totalClasses > 0 && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                  <div className="text-[11px] text-[#665E57]">Classes</div>
+                  <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                    {selected.totalClasses}
+                  </div>
+                </div>
+              )}
+              {selected.maxStudents > 0 && (
+                <div className="rounded-xl bg-[#FAF7F2] border border-[#EFE9E0] p-3">
+                  <div className="text-[11px] text-[#665E57] flex items-center gap-1">
+                    <Users className="w-3 h-3" aria-hidden="true" />
+                    Capacity
+                  </div>
+                  <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+                    {selected.maxStudents}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-light-hover/50 border border-light-border">
-              <div>
-                <div className="text-xs text-light-text-secondary mb-1 font-semibold">Price</div>
-                <div className="text-xl font-bold text-brand-700">₹{selected.price || "Free"}</div>
-              </div>
-              {selected.duration && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Duration</div>
-                  <div className="text-xl font-bold text-cyan-400">{selected.duration}h</div>
-                </div>
-              )}
-              {selected.totalClasses && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Classes</div>
-                  <div className="text-xl font-bold text-brand-700">{selected.totalClasses}</div>
-                </div>
-              )}
-              {selected.maxStudents && (
-                <div>
-                  <div className="text-xs text-light-text-secondary mb-1 font-semibold">Capacity</div>
-                  <div className="text-xl font-bold text-amber-700">{selected.maxStudents}</div>
-                </div>
-              )}
-            </div>
-
-            {/* Modules Section */}
             {selected.modules && (
               <div>
-                <h4 className="text-sm font-semibold text-light-text mb-3">📖 Course Modules</h4>
-                <div className="space-y-2">
-                  {(typeof selected.modules === 'string'
-                    ? selected.modules.split(',')
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#665E57] mb-2.5">
+                  Modules covered
+                </h3>
+                <ul className="space-y-2">
+                  {(typeof selected.modules === "string"
+                    ? selected.modules.split(",")
                     : selected.modules
-                  ).map((module, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-light-hover/30 border border-light-border/50 hover:border-brand-500/30 transition-colors"
-                    >
-                      <span className="text-brand-700 font-bold text-sm">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-light-text-secondary text-sm">{module.trim()}</span>
-                    </div>
-                  ))}
-                </div>
+                  )
+                    .map((m) => String(m).trim())
+                    .filter(Boolean)
+                    .map((mod, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#FAF7F2] border border-[#EFE9E0] text-sm text-[#1F1B18]"
+                      >
+                        <Check className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
+                        <span>{mod}</span>
+                      </li>
+                    ))}
+                </ul>
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 pt-4">
-
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button type="button" onClick={() => setSelected(null)} className="btn-ghost">
+                Close
+              </button>
               <button
+                type="button"
                 onClick={() => {
+                  const course = selected;
                   setSelected(null);
-                  setRequestingCourse(selected);
+                  setRequestingCourse(course);
                 }}
-                className="flex-1 bg-amber-50 hover:bg-amber-500/30 text-amber-700 hover:text-amber-200 px-4 py-3 rounded-xl font-semibold transition-all duration-200 border border-amber-500/30"
+                className="btn-primary"
               >
-                Request
+                Request enrollment
               </button>
             </div>
           </div>
@@ -209,120 +283,48 @@ export default function BrowseCourses() {
 
       {/* Request Enrollment Modal */}
       <Modal
-        isOpen={!!requestingCourse}
+        isOpen={Boolean(requestingCourse)}
         onClose={() => {
           setRequestingCourse(null);
           setRequestMessage("");
         }}
-        title={`Request Enrollment: ${requestingCourse?.title || ""}`}
+        title="Request enrollment"
+        subtitle={requestingCourse?.title}
       >
-        {requestingCourse && (
-          <div className="space-y-5">
-            <p className="text-light-text-secondary text-sm">
-              Submit a request to enroll in this course. You can include a message for the admin.
-            </p>
+        <form onSubmit={handleRequestEnrollment} className="space-y-4">
+          <p className="text-sm text-[#524B45]">
+            Send a request to the admin team. You can optionally add a note about your schedule or goals.
+          </p>
+          <div>
+            <label htmlFor="enroll-note" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+              Note (optional)
+            </label>
             <textarea
+              id="enroll-note"
               value={requestMessage}
               onChange={(e) => setRequestMessage(e.target.value)}
-              placeholder="Add a message (optional)..."
+              placeholder="Preferred days, time zone, or questions..."
               rows={4}
-              className="input-field w-full resize-none"
+              className="input-field resize-none"
             />
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setRequestingCourse(null);
-                  setRequestMessage("");
-                }}
-                className="flex-1 btn-ghost"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleRequestEnrollment}
-                className="flex-1 btn-primary"
-              >
-                Send Request
-              </button>
-            </div>
           </div>
-        )}
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setRequestingCourse(null);
+                setRequestMessage("");
+              }}
+              className="btn-ghost"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={submitting} className="btn-primary">
+              {submitting ? "Sending..." : "Send request"}
+            </button>
+          </div>
+        </form>
       </Modal>
     </Layout>
-  );
-}
-
-// Course Card Component
-function CourseCard({ course, onViewDetails, onRequest }) {
-  const colors = [
-    "from-brand-500/20 to-cyan-500/10",
-    "from-violet-500/20 to-purple-500/10",
-    "from-orange-500/20 to-amber-500/10",
-    "from-emerald-500/20 to-teal-500/10",
-    "from-pink-500/20 to-rose-500/10",
-  ];
-  const colorIdx = course.title?.charCodeAt(0) % colors.length || 0;
-  const bgColor = colors[colorIdx];
-
-  return (
-    <div className="glass-card overflow-hidden hover:border-brand-500/30 group animate-fade-in transition-all duration-300 flex flex-col h-full">
-      {/* Course Image/Icon */}
-      <div className={`h-28 bg-gradient-to-br ${bgColor} flex items-center justify-center text-4xl relative overflow-hidden`}>
-        <div className="absolute inset-0 bg-mesh-gradient opacity-10" />
-        <span className="relative"><NotebookTextIcon /></span>
-      </div>
-
-      {/* Course Content */}
-      <div className="p-5 flex flex-col flex-1">
-        <div className="mb-3">
-          <h3 className="font-display font-semibold text-light-text text-base mb-1 line-clamp-2 group-hover:text-brand-700 transition-colors">
-            {course.title}
-          </h3>
-          {course.teacherName && (
-            <p className="text-light-text-secondary text-xs"><NotebookPen className="inline-block mr-2" /> {course.teacherName}</p>
-          )}
-        </div>
-
-        <p className="text-light-text-secondary text-xs leading-relaxed mb-4 line-clamp-2 flex-1">
-          {course.description || "No description"}
-        </p>
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-3 gap-2 mb-4 py-3 border-t border-b border-light-border/50 text-center text-xs">
-          {course.totalClasses && (
-            <div>
-              <div className="font-bold text-brand-700">{course.totalClasses}</div>
-              <div className="text-light-text-secondary">Classes</div>
-            </div>
-          )}
-          {course.duration && (
-            <div>
-              <div className="font-bold text-cyan-400">{course.duration}h</div>
-              <div className="text-light-text-secondary">Duration</div>
-            </div>
-          )}
-          <div>
-            <div className="font-bold text-emerald-700">₹{course.price}</div>
-            <div className="text-light-text-secondary">Price</div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2">
-          <button
-            onClick={onViewDetails}
-            className="flex-1 bg-brand-500/20 hover:bg-brand-500 text-brand-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200"
-          >
-            Details
-          </button>
-          <button
-            onClick={onRequest}
-            className="flex-1 bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200"
-          >
-            Request
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
