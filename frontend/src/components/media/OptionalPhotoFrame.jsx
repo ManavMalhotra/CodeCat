@@ -12,7 +12,7 @@ export default function OptionalPhotoFrame({
 
   return (
     <div
-      className={`relative ${aspect} w-full overflow-hidden rounded-3xl border border-light-border/70 dark:border-surface-border shadow-soft ${className}`}
+      className={`relative ${aspect} w-full overflow-hidden rounded-3xl border border-light-border/70 shadow-soft ${className}`}
     >
       <Image
         src={imageSrc}

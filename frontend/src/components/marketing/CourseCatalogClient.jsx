@@ -64,36 +64,36 @@ export default function CourseCatalogClient({ courses, tracks }) {
               <div className="max-w-2xl mb-6">
                 <h2
                   id={`track-heading-${track.id}`}
-                  className="text-2xl sm:text-3xl font-bold text-light-text dark:text-surface-text"
+                  className="text-2xl sm:text-3xl font-bold text-light-text"
                 >
                   {track.title}
                 </h2>
-                <p className="mt-2 text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                <p className="mt-2 text-base text-light-text-secondary leading-relaxed">
                   {track.summary}
                 </p>
               </div>
 
-              <div className="divide-y divide-light-border dark:divide-surface-border border-y border-light-border dark:border-surface-border">
+              <div className="divide-y divide-light-border border-y border-light-border">
                 {items.map((course) => (
                   <Link
                     key={course.slug}
                     href={`/courses/${course.slug}`}
-                    className="group py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-band-peach/60 dark:hover:bg-surface-hover px-3 -mx-3 rounded-xl transition-colors"
+                    className="group py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-band-peach/60 px-3 -mx-3 rounded-xl transition-colors"
                   >
                     <div className="max-w-2xl">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h3 className="font-display font-bold text-lg text-light-text dark:text-surface-text group-hover:text-brand-600 dark:group-hover:text-brand-300 transition-colors">
+                        <h3 className="font-display font-bold text-lg text-light-text group-hover:text-brand-600 transition-colors">
                           {course.title}
                         </h3>
-                        <span className="text-sm text-light-text-secondary dark:text-surface-muted">
+                        <span className="text-sm text-light-text-secondary">
                           {course.level}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                      <p className="mt-1 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                         {course.summary}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 dark:text-brand-300 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 shrink-0">
                       <span>View syllabus</span>
                       <ArrowRight
                         className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"

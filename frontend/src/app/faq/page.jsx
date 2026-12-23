@@ -40,10 +40,10 @@ export default function FaqPage() {
 
       <main id="main-content" className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="mb-12">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
             Frequently asked questions
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
+          <p className="mt-4 text-base sm:text-lg text-light-text-secondary leading-relaxed">
             Straightforward answers about live classes, courses, teacher
             applications, and what is currently live on CodeCat.
           </p>
@@ -54,7 +54,7 @@ export default function FaqPage() {
             <section key={group.id} aria-labelledby={`faq-group-${group.id}`}>
               <h2
                 id={`faq-group-${group.id}`}
-                className="text-2xl font-bold text-light-text dark:text-surface-text mb-4"
+                className="text-2xl font-bold text-light-text mb-4"
               >
                 {group.title}
               </h2>

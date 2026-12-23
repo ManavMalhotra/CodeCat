@@ -65,26 +65,26 @@ export default function RegisterView() {
   return (
     <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
       <div className="lg:col-span-5 lg:pt-6 space-y-5">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
           Create a student account
         </h1>
-        <p className="text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
+        <p className="text-base sm:text-lg text-light-text-secondary leading-relaxed">
           Start with a student account. No card is required during signup. Parents
           and guardians are encouraged to help younger learners register.
         </p>
 
         <ul className="pt-2 space-y-3">
           {INCLUDED.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted">
-              <Check className="w-4 h-4 mt-1 text-brand-600 dark:text-brand-300 shrink-0" aria-hidden="true" />
+            <li key={item} className="flex items-start gap-2.5 text-sm sm:text-base text-light-text-secondary">
+              <Check className="w-4 h-4 mt-1 text-brand-600 shrink-0" aria-hidden="true" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
 
-        <p className="pt-4 text-sm text-light-text-secondary dark:text-surface-muted">
+        <p className="pt-4 text-sm text-light-text-secondary">
           Looking to teach instead?{" "}
-          <Link href="/teach" className="font-semibold text-brand-600 dark:text-brand-300 hover:underline">
+          <Link href="/teach" className="font-semibold text-brand-600 hover:underline">
             Apply on the educator page
           </Link>
           .
@@ -92,13 +92,13 @@ export default function RegisterView() {
       </div>
 
       <div className="lg:col-span-7">
-        <div className="rounded-3xl bg-light-card dark:bg-surface-card border border-light-border dark:border-surface-border p-7 sm:p-10 shadow-soft">
+        <div className="rounded-3xl bg-light-card border border-light-border p-7 sm:p-10 shadow-soft">
           {success ? (
             <div className="py-10 text-center space-y-3">
-              <h2 className="text-2xl font-bold text-light-text dark:text-surface-text">
+              <h2 className="text-2xl font-bold text-light-text">
                 Account created
               </h2>
-              <p className="text-base text-light-text-secondary dark:text-surface-muted">
+              <p className="text-base text-light-text-secondary">
                 Redirecting you to your student dashboard...
               </p>
             </div>
@@ -107,7 +107,7 @@ export default function RegisterView() {
               <div>
                 <label
                   htmlFor="reg-name"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Full name
                 </label>
@@ -126,7 +126,7 @@ export default function RegisterView() {
               <div>
                 <label
                   htmlFor="reg-email"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Email address
                 </label>
@@ -147,7 +147,7 @@ export default function RegisterView() {
                 <div>
                   <label
                     htmlFor="reg-password"
-                    className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                    className="block text-sm font-semibold text-light-text mb-2"
                   >
                     Password
                   </label>
@@ -168,7 +168,7 @@ export default function RegisterView() {
                 <div>
                   <label
                     htmlFor="reg-confirm"
-                    className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                    className="block text-sm font-semibold text-light-text mb-2"
                   >
                     Confirm password
                   </label>
@@ -197,11 +197,11 @@ export default function RegisterView() {
             </form>
           )}
 
-          <div className="mt-7 pt-6 border-t border-light-border dark:border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-light-text-secondary dark:text-surface-muted">
+          <div className="mt-7 pt-6 border-t border-light-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-light-text-secondary">
             <span>Already have an account?</span>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 font-semibold text-brand-600 dark:text-brand-300 hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-brand-600 hover:underline"
             >
               <span>Sign in</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

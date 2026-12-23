@@ -89,7 +89,7 @@ export default function CourseDetailPage({ params }) {
       <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <Link
           href="/courses"
-          className="inline-flex items-center gap-2 text-sm font-medium text-light-text-secondary dark:text-surface-muted hover:text-brand-600 dark:hover:text-brand-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium text-light-text-secondary hover:text-brand-600 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Back to all courses</span>
@@ -97,24 +97,24 @@ export default function CourseDetailPage({ params }) {
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-7">
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
               {course.title}
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
+            <p className="mt-4 text-base sm:text-lg text-light-text-secondary leading-relaxed">
               {course.summary}
             </p>
 
-            <h2 className="mt-10 text-2xl font-bold text-light-text dark:text-surface-text">
+            <h2 className="mt-10 text-2xl font-bold text-light-text">
               What learners cover
             </h2>
-            <ul className="mt-4 divide-y divide-light-border dark:divide-surface-border border-y border-light-border dark:border-surface-border">
+            <ul className="mt-4 divide-y divide-light-border border-y border-light-border">
               {course.topics.map((topic) => (
                 <li key={topic} className="py-4 flex items-start gap-3">
                   <Check
-                    className="w-5 h-5 mt-0.5 text-brand-600 dark:text-brand-300 shrink-0"
+                    className="w-5 h-5 mt-0.5 text-brand-600 shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="text-base text-light-text dark:text-surface-text">
+                  <span className="text-base text-light-text">
                     {topic}
                   </span>
                 </li>
@@ -124,26 +124,26 @@ export default function CourseDetailPage({ params }) {
 
           <aside className="lg:col-span-5 rounded-2xl bg-[#faf7f2] border border-[#1f1b18]/10 p-7 space-y-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary dark:text-surface-muted">
+              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary">
                 Track
               </p>
-              <p className="mt-1 font-display font-bold text-lg text-light-text dark:text-surface-text">
+              <p className="mt-1 font-display font-bold text-lg text-light-text">
                 {track?.title}
               </p>
             </div>
-            <div className="pt-4 border-t border-light-border dark:border-surface-border">
-              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary dark:text-surface-muted">
+            <div className="pt-4 border-t border-light-border">
+              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary">
                 Suggested stage
               </p>
-              <p className="mt-1 text-base text-light-text dark:text-surface-text">
+              <p className="mt-1 text-base text-light-text">
                 {course.level}
               </p>
             </div>
-            <div className="pt-4 border-t border-light-border dark:border-surface-border">
-              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary dark:text-surface-muted">
+            <div className="pt-4 border-t border-light-border">
+              <p className="text-xs font-semibold uppercase tracking-wide text-light-text-secondary">
                 Format
               </p>
-              <p className="mt-1 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+              <p className="mt-1 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                 {course.format}
               </p>
             </div>
@@ -163,8 +163,8 @@ export default function CourseDetailPage({ params }) {
         </div>
 
         {related.length > 0 && (
-          <section className="mt-16 pt-12 border-t border-light-border dark:border-surface-border">
-            <h2 className="text-2xl font-bold text-light-text dark:text-surface-text mb-6">
+          <section className="mt-16 pt-12 border-t border-light-border">
+            <h2 className="text-2xl font-bold text-light-text mb-6">
               More in {track?.title}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -172,17 +172,17 @@ export default function CourseDetailPage({ params }) {
                 <Link
                   key={item.slug}
                   href={`/courses/${item.slug}`}
-                  className="group rounded-2xl border border-light-border dark:border-surface-border bg-light-card dark:bg-surface-card p-6 hover:bg-band-peach/50 dark:hover:bg-surface-hover transition-colors flex flex-col justify-between gap-4"
+                  className="group rounded-2xl border border-light-border bg-light-card p-6 hover:bg-band-peach/50 transition-colors flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <h3 className="font-display font-bold text-lg text-light-text dark:text-surface-text group-hover:text-brand-600 dark:group-hover:text-brand-300">
+                    <h3 className="font-display font-bold text-lg text-light-text group-hover:text-brand-600">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                    <p className="mt-2 text-sm text-light-text-secondary leading-relaxed">
                       {item.summary}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 dark:text-brand-300">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600">
                     <span>View syllabus</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </span>

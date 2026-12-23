@@ -20,21 +20,21 @@ export default function ContactPage() {
       <SiteHeader />
 
       <main id="main-content" className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
           Contact and support
         </h1>
-        <p className="mt-4 text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed max-w-[60ch]">
+        <p className="mt-4 text-base sm:text-lg text-light-text-secondary leading-relaxed max-w-[60ch]">
           Need help with course enrollment, account access, or a teaching
           application? Choose the quickest path below.
         </p>
 
-        <div className="mt-10 divide-y divide-light-border dark:divide-surface-border border-y border-light-border dark:border-surface-border">
+        <div className="mt-10 divide-y divide-light-border border-y border-light-border">
           <div className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="max-w-xl">
-              <h2 className="font-display text-xl font-bold text-light-text dark:text-surface-text">
+              <h2 className="font-display text-xl font-bold text-light-text">
                 Support email
               </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                 {hasRealEmail
                   ? "Write to our team directly for parent, student, or technical questions."
                   : "Signed-in students and teachers can reach the CodeCat team through their account support workflow while a public support inbox is finalized."}
@@ -53,10 +53,10 @@ export default function ContactPage() {
 
           <div className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="max-w-xl">
-              <h2 className="font-display text-xl font-bold text-light-text dark:text-surface-text">
+              <h2 className="font-display text-xl font-bold text-light-text">
                 Interested in teaching on CodeCat?
               </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                 Send your subjects, background, and teaching style straight to
                 our admin review queue.
               </p>
@@ -69,10 +69,10 @@ export default function ContactPage() {
 
           <div className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="max-w-xl">
-              <h2 className="font-display text-xl font-bold text-light-text dark:text-surface-text">
+              <h2 className="font-display text-xl font-bold text-light-text">
                 Password or sign-in trouble
               </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+              <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                 Request a password reset email anytime through Firebase
                 Authentication.
               </p>

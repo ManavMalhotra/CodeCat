@@ -50,26 +50,26 @@ export default function LoginView() {
   return (
     <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
       <div className="lg:col-span-5 space-y-4">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
           Welcome back
         </h1>
-        <p className="text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
+        <p className="text-base sm:text-lg text-light-text-secondary leading-relaxed">
           Sign in to open your classes, course modules, assignments, and
           progress dashboard.
         </p>
-        <div className="pt-2 flex items-center gap-2 text-sm text-light-text-secondary dark:text-surface-muted">
-          <Lock className="w-4 h-4 text-brand-600 dark:text-brand-300 shrink-0" aria-hidden="true" />
+        <div className="pt-2 flex items-center gap-2 text-sm text-light-text-secondary">
+          <Lock className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
           <span>Secured with Firebase Authentication</span>
         </div>
       </div>
 
       <div className="lg:col-span-7">
-        <div className="rounded-3xl bg-light-card dark:bg-surface-card border border-light-border dark:border-surface-border p-7 sm:p-10 shadow-soft">
+        <div className="rounded-3xl bg-light-card border border-light-border p-7 sm:p-10 shadow-soft">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                className="block text-sm font-semibold text-light-text mb-2"
               >
                 Email address
               </label>
@@ -89,13 +89,13 @@ export default function LoginView() {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <label
                   htmlFor="login-password"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text"
+                  className="block text-sm font-semibold text-light-text"
                 >
                   Password
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-medium text-brand-600 dark:text-brand-300 hover:underline"
+                  className="text-sm font-medium text-brand-600 hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -121,11 +121,11 @@ export default function LoginView() {
             </button>
           </form>
 
-          <div className="mt-7 pt-6 border-t border-light-border dark:border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-light-text-secondary dark:text-surface-muted">
+          <div className="mt-7 pt-6 border-t border-light-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-light-text-secondary">
             <span>New to CodeCat?</span>
             <Link
               href="/register"
-              className="inline-flex items-center gap-1.5 font-semibold text-brand-600 dark:text-brand-300 hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-brand-600 hover:underline"
             >
               <span>Create a student account</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

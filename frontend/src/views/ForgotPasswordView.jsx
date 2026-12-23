@@ -34,27 +34,27 @@ export default function ForgotPasswordView() {
     <div className="max-w-md w-full mx-auto">
       <Link
         href="/login"
-        className="inline-flex items-center gap-2 text-sm font-medium text-light-text-secondary dark:text-surface-muted hover:text-brand-600 dark:hover:text-brand-300 transition-colors mb-6"
+        className="inline-flex items-center gap-2 text-sm font-medium text-light-text-secondary hover:text-brand-600 transition-colors mb-6"
       >
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         <span>Back to sign in</span>
       </Link>
 
-      <div className="rounded-3xl bg-light-card dark:bg-surface-card border border-light-border dark:border-surface-border p-7 sm:p-9 shadow-soft">
-        <h1 className="text-3xl font-bold tracking-[-0.025em] text-light-text dark:text-surface-text">
+      <div className="rounded-3xl bg-light-card border border-light-border p-7 sm:p-9 shadow-soft">
+        <h1 className="text-3xl font-bold tracking-[-0.025em] text-light-text">
           Reset password
         </h1>
-        <p className="mt-2.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+        <p className="mt-2.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
           Enter the email address for your CodeCat account and we will send you
           a reset link.
         </p>
 
         {sent ? (
-          <div className="mt-6 rounded-2xl bg-band-sage dark:bg-surface border border-light-border dark:border-surface-border p-5 space-y-2">
-            <p className="font-display font-bold text-base text-light-text dark:text-surface-text">
+          <div className="mt-6 rounded-2xl bg-band-sage border border-light-border p-5 space-y-2">
+            <p className="font-display font-bold text-base text-light-text">
               Check your inbox
             </p>
-            <p className="text-sm text-light-text-secondary dark:text-surface-muted leading-relaxed">
+            <p className="text-sm text-light-text-secondary leading-relaxed">
               A reset link was requested for <strong>{email}</strong>. Follow
               the instructions in that email to choose a new password.
             </p>
@@ -64,7 +64,7 @@ export default function ForgotPasswordView() {
             <div>
               <label
                 htmlFor="reset-email"
-                className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                className="block text-sm font-semibold text-light-text mb-2"
               >
                 Email address
               </label>

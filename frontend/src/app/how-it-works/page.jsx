@@ -77,10 +77,10 @@ export default function HowItWorksPage() {
       <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 lg:space-y-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className={livePhoto ? "lg:col-span-6" : "lg:col-span-8"}>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
               How CodeCat works
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed max-w-[60ch]">
+            <p className="mt-4 text-base sm:text-lg text-light-text-secondary leading-relaxed max-w-[60ch]">
               Every course connects scheduled live classes with ordered
               self-paced modules, PDF notes, quizzes, and assignments, so
               students, parents, and teachers stay on the same page.
@@ -112,7 +112,7 @@ export default function HowItWorksPage() {
         >
           <h2
             id="student-journey-heading"
-            className="text-2xl sm:text-3xl font-bold text-light-text dark:text-surface-text mb-8"
+            className="text-2xl sm:text-3xl font-bold text-light-text mb-8"
           >
             For students and parents
           </h2>
@@ -120,15 +120,15 @@ export default function HowItWorksPage() {
             {STUDENT_STEPS.map((step) => (
               <li
                 key={step.number}
-                className="pt-5 border-t border-light-border dark:border-surface-border"
+                className="pt-5 border-t border-light-border"
               >
-                <span className="font-display font-bold text-xl text-brand-600 dark:text-brand-300 tabular-nums">
+                <span className="font-display font-bold text-xl text-brand-600 tabular-nums">
                   {step.number}
                 </span>
-                <h3 className="mt-2 font-display text-lg font-bold text-light-text dark:text-surface-text">
+                <h3 className="mt-2 font-display text-lg font-bold text-light-text">
                   {step.title}
                 </h3>
-                <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                   {step.detail}
                 </p>
               </li>
@@ -143,13 +143,13 @@ export default function HowItWorksPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <h2
               id="teacher-journey-heading"
-              className="text-2xl sm:text-3xl font-bold text-light-text dark:text-surface-text"
+              className="text-2xl sm:text-3xl font-bold text-light-text"
             >
               For teachers
             </h2>
             <Link
               href="/teach"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 dark:text-brand-300 hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline"
             >
               <span>Apply to teach</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -159,15 +159,15 @@ export default function HowItWorksPage() {
             {TEACHER_STEPS.map((step) => (
               <li
                 key={step.number}
-                className="pt-5 border-t border-light-border dark:border-surface-border"
+                className="pt-5 border-t border-light-border"
               >
-                <span className="font-display font-bold text-xl text-brand-600 dark:text-brand-300 tabular-nums">
+                <span className="font-display font-bold text-xl text-brand-600 tabular-nums">
                   {step.number}
                 </span>
-                <h3 className="mt-2 font-display text-lg font-bold text-light-text dark:text-surface-text">
+                <h3 className="mt-2 font-display text-lg font-bold text-light-text">
                   {step.title}
                 </h3>
-                <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                <p className="mt-1.5 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                   {step.detail}
                 </p>
               </li>
@@ -176,10 +176,10 @@ export default function HowItWorksPage() {
         </section>
 
         <section className="max-w-2xl">
-          <h2 className="text-2xl font-bold text-light-text dark:text-surface-text">
+          <h2 className="text-2xl font-bold text-light-text">
             What is still on our roadmap
           </h2>
-          <p className="mt-3 text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+          <p className="mt-3 text-base text-light-text-secondary leading-relaxed">
             AI-assisted practice and integrated online payments are planned for
             future updates and are not active right now. Today, CodeCat focuses
             on reliable live classes, structured course modules, quizzes,

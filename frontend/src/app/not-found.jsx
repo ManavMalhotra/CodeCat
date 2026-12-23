@@ -9,14 +9,14 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col bg-light-bg text-light-text dark:bg-surface dark:text-surface-text">
+    <div className="min-h-screen flex flex-col bg-light-bg text-light-text">
       <SiteHeader />
       <main id="main-content" className="flex-1 flex items-center justify-center px-4 py-20">
         <div className="max-w-lg text-center">
-          <h1 className="text-4xl sm:text-5xl font-bold text-light-text dark:text-surface-text">
+          <h1 className="text-4xl sm:text-5xl font-bold text-light-text">
             We could not find that page
           </h1>
-          <p className="mt-4 text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+          <p className="mt-4 text-base text-light-text-secondary leading-relaxed">
             The link may have moved or been typed incorrectly. Head back home or
             browse the available courses.
           </p>

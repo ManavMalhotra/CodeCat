@@ -22,26 +22,6 @@
   --shadow: rgba(31, 27, 24, 0.1);
 }
 
-.dark {
-  --bg: #141210;
-  --text: #f5efe6;
-  --card: #1f1b17;
-  --border: #342c25;
-  --border-strong: #4a3f35;
-  --hover: #29231d;
-  --muted: #c2b5a7;
-  --accent: #e9833a;
-  --accent-hover: #f3ab70;
-  --band-peach: #2a1f18;
-  --band-sky: #18202c;
-  --band-lavender: #201b2e;
-  --band-sage: #17231b;
-  --band-paper: #211d18;
-  --ink-band: #1f1a16;
-  --ink-band-soft: #2a241f;
-  --shadow: rgba(0, 0, 0, 0.3);
-}
-
 @layer base {
   * {
     box-sizing: border-box;
@@ -107,6 +87,83 @@
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
+  .dashboard-shell {
+    background-color: #faf7f2;
+    color: #1f1b18;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dashboard-shell .surface-card,
+  .dashboard-shell .glass-card {
+    background-color: #ffffff;
+    border: 1px solid #e6dfd5;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(31, 27, 24, 0.04), 0 10px 26px -18px rgba(31, 27, 24, 0.08);
+  }
+
+  .dashboard-shell .btn-primary {
+    min-height: 40px;
+    padding: 0.55rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    box-shadow: 0 1px 2px rgba(31, 27, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transform: none;
+  }
+
+  .dashboard-shell .btn-primary:hover:not(:disabled) {
+    transform: none;
+    background-color: #a3360a;
+  }
+
+  .dashboard-shell .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .dashboard-shell .btn-secondary {
+    min-height: 40px;
+    padding: 0.55rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    border-color: #d9cfc2;
+    box-shadow: 0 1px 2px rgba(31, 27, 24, 0.04);
+    transform: none;
+  }
+
+  .dashboard-shell .btn-secondary:hover:not(:disabled) {
+    transform: none;
+    background-color: #faf7f2;
+    border-color: #c2b5a4;
+  }
+
+  .dashboard-shell .btn-ghost {
+    min-height: 38px;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .dashboard-shell .input-field {
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+    border-color: #d9cfc2;
+  }
+
+  .dashboard-shell .input-field:focus {
+    border-color: #c2410c;
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.14);
+  }
+
+  .slot-hatch {
+    background: repeating-linear-gradient(
+      -45deg,
+      #f6f2ec,
+      #f6f2ec 5px,
+      #efe9e0 5px,
+      #efe9e0 7px
+    );
+  }
+
   code,
   pre {
     font-family: var(--font-mono), ui-monospace, monospace;
@@ -124,11 +181,6 @@
   ::selection {
     background-color: #fde9d7;
     color: #241d17;
-  }
-
-  .dark ::selection {
-    background-color: #7c2d12;
-    color: #fdfaf5;
   }
 
   input,
@@ -216,28 +268,28 @@
 
   .surface-card,
   .glass-card {
-    @apply bg-light-card dark:bg-surface-card border border-light-border dark:border-surface-border rounded-2xl text-light-text dark:text-surface-text transition-colors duration-200;
+    @apply bg-light-card border border-light-border rounded-2xl text-light-text transition-colors duration-200;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[44px] bg-brand-600 hover:bg-[#b43a0a] text-white font-semibold leading-none tracking-[-0.005em] px-5 py-2.5 rounded-xl transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-surface;
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] bg-brand-600 hover:bg-[#b43a0a] text-white font-semibold leading-none tracking-[-0.005em] px-5 py-2.5 rounded-xl transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 0 #9a3412, 0 8px 18px -6px rgba(194, 65, 12, 0.42);
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[44px] bg-white/95 border border-light-text/15 text-light-text hover:bg-white hover:border-light-text/30 dark:bg-white/[0.05] dark:border-white/20 dark:text-surface-text dark:hover:bg-white/10 dark:hover:border-white/35 font-semibold leading-none tracking-[-0.005em] px-5 py-2.5 rounded-xl transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-surface;
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] bg-white/95 border border-light-text/15 text-light-text hover:bg-white hover:border-light-text/30 font-semibold leading-none tracking-[-0.005em] px-5 py-2.5 rounded-xl transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg;
     box-shadow: 0 2px 0 rgba(31, 27, 24, 0.08);
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 min-h-[44px] text-light-text-secondary dark:text-surface-muted hover:text-light-text dark:hover:text-white hover:bg-light-hover dark:hover:bg-surface-hover font-medium leading-none px-4 py-2 rounded-xl transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-surface;
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] text-light-text-secondary hover:text-light-text hover:bg-light-hover font-medium leading-none px-4 py-2 rounded-xl transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg;
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   .input-field {
-    @apply w-full bg-light-card border border-light-border-strong rounded-xl px-4 py-3 text-light-text placeholder:text-light-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition-colors duration-200 dark:bg-surface dark:border-surface-border dark:text-surface-text dark:placeholder:text-surface-muted dark:focus:border-brand-400;
+    @apply w-full bg-light-card border border-light-border-strong rounded-xl px-4 py-3 text-light-text placeholder:text-light-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition-colors duration-200;
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 
@@ -250,11 +302,11 @@
   }
 
   .nav-item {
-    @apply flex items-center gap-3 px-4 py-2.5 rounded-xl text-light-text-secondary hover:text-light-text hover:bg-light-hover dark:text-surface-muted dark:hover:text-white dark:hover:bg-surface-hover transition-colors duration-200 font-medium text-sm cursor-pointer;
+    @apply flex items-center gap-3 px-4 py-2.5 rounded-xl text-light-text-secondary hover:text-light-text hover:bg-light-hover transition-colors duration-200 font-medium text-sm cursor-pointer;
   }
 
   .nav-item.active {
-    @apply text-brand-700 bg-brand-50 border border-brand-200 dark:text-brand-300 dark:bg-brand-800/30 dark:border-brand-700/50;
+    @apply text-brand-700 bg-brand-50 border border-brand-200;
   }
 
   .shimmer {

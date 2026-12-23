@@ -8,10 +8,10 @@ import { ArrowRight, Play, RotateCw, CheckCircle2 } from "lucide-react";
 function LabPreviewFrame({ id }) {
   if (id === "python") {
     return (
-      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7 dark:border-white/12">
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300">
+      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-brand-700">
           <span>Python Grid Game · Lesson 04</span>
-          <span className="rounded-md bg-band-peach px-2.5 py-1 text-light-text tabular-nums dark:text-surface-text">
+          <span className="rounded-md bg-band-peach px-2.5 py-1 text-light-text tabular-nums">
             Score: 30
           </span>
         </div>
@@ -38,7 +38,7 @@ function LabPreviewFrame({ id }) {
           </div>
 
           <div
-            className="sm:col-span-5 rounded-2xl bg-white dark:bg-surface border border-light-text/10 dark:border-white/10 p-4 flex flex-col justify-center"
+            className="sm:col-span-5 rounded-2xl bg-white border border-light-text/10 p-4 flex flex-col justify-center"
             aria-hidden="true"
           >
             <div className="grid grid-cols-4 gap-2">
@@ -49,8 +49,8 @@ function LabPreviewFrame({ id }) {
                     : i === 2 || i === 10 || i === 14
                     ? "bg-[#2f6a43]"
                     : i === 6 || i === 9
-                    ? "bg-light-text/15 dark:bg-white/15"
-                    : "bg-band-paper border border-light-text/10 dark:border-white/10";
+                    ? "bg-light-text/15"
+                    : "bg-band-paper border border-light-text/10";
                 return (
                   <div
                     key={i}
@@ -67,7 +67,7 @@ function LabPreviewFrame({ id }) {
           </div>
         </div>
 
-        <p className="text-sm text-light-text-secondary dark:text-surface-muted">
+        <p className="text-sm text-light-text-secondary">
           Students write loops, track coordinates, and debug working games they share with family.
         </p>
       </div>
@@ -76,22 +76,22 @@ function LabPreviewFrame({ id }) {
 
   if (id === "web") {
     return (
-      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7 dark:border-white/12">
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#235433] dark:text-[#86c99b]">
+      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#235433]">
           <span>Student Portfolio · HTML &amp; CSS</span>
-          <span className="rounded-md bg-band-sage px-2.5 py-1 text-light-text dark:text-surface-text">
+          <span className="rounded-md bg-band-sage px-2.5 py-1 text-light-text">
             Responsive
           </span>
         </div>
 
-        <div className="my-5 rounded-2xl border border-light-text/12 bg-white shadow-sm overflow-hidden dark:border-white/12 dark:bg-surface">
-          <div className="flex items-center gap-2 border-b border-light-border bg-light-bg-secondary px-4 py-2.5 dark:border-surface-border dark:bg-surface-card">
+        <div className="my-5 rounded-2xl border border-light-text/12 bg-white shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-light-border bg-light-bg-secondary px-4 py-2.5">
             <div className="flex gap-1.5" aria-hidden="true">
-              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20 dark:bg-white/20" />
-              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20 dark:bg-white/20" />
-              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20 dark:bg-white/20" />
+              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20" />
+              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20" />
+              <span className="w-2.5 h-2.5 rounded-full bg-light-text/20" />
             </div>
-            <span className="ml-2 flex-1 rounded-md bg-white px-2.5 py-1 font-mono text-[11px] text-light-text-secondary truncate dark:bg-surface dark:text-surface-muted">
+            <span className="ml-2 flex-1 rounded-md bg-white px-2.5 py-1 font-mono text-[11px] text-light-text-secondary truncate">
               maya-projects/index.html
             </span>
           </div>
@@ -99,10 +99,10 @@ function LabPreviewFrame({ id }) {
           <div className="p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="font-display text-base font-bold text-light-text dark:text-surface-text">
+                <p className="font-display text-base font-bold text-light-text">
                   Maya&apos;s Weather Log
                 </p>
-                <p className="text-xs text-light-text-secondary dark:text-surface-muted">
+                <p className="text-xs text-light-text-secondary">
                   First HTML, CSS grid &amp; JavaScript page
                 </p>
               </div>
@@ -119,12 +119,12 @@ function LabPreviewFrame({ id }) {
               ].map((entry) => (
                 <div
                   key={entry.day}
-                  className={`rounded-xl ${entry.bg} border border-light-text/10 p-3 text-center dark:border-white/10`}
+                  className={`rounded-xl ${entry.bg} border border-light-text/10 p-3 text-center`}
                 >
-                  <p className="text-[11px] font-semibold text-light-text-secondary dark:text-surface-muted">
+                  <p className="text-[11px] font-semibold text-light-text-secondary">
                     {entry.day}
                   </p>
-                  <p className="mt-1 font-display text-base font-bold text-light-text tabular-nums dark:text-surface-text">
+                  <p className="mt-1 font-display text-base font-bold text-light-text tabular-nums">
                     {entry.temp}
                   </p>
                 </div>
@@ -133,7 +133,7 @@ function LabPreviewFrame({ id }) {
           </div>
         </div>
 
-        <p className="text-sm text-light-text-secondary dark:text-surface-muted">
+        <p className="text-sm text-light-text-secondary">
           Covers semantic HTML, CSS layouts, forms, and JavaScript interactivity. No hardware kit required.
         </p>
       </div>
@@ -142,10 +142,10 @@ function LabPreviewFrame({ id }) {
 
   if (id === "logic") {
     return (
-      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7 dark:border-white/12">
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300">
+      <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-brand-700">
           <span>Visual Logic Sequence · Unit 02</span>
-          <span className="rounded-md bg-band-lavender px-2.5 py-1 text-light-text dark:text-surface-text">
+          <span className="rounded-md bg-band-lavender px-2.5 py-1 text-light-text">
             Grades K–4
           </span>
         </div>
@@ -160,30 +160,30 @@ function LabPreviewFrame({ id }) {
               <RotateCw className="w-4 h-4 shrink-0" />
               <span>Repeat 4 times</span>
             </div>
-            <div className="ml-10 flex items-center justify-between rounded-xl border border-light-text/15 bg-white px-4 py-2.5 text-sm font-medium text-light-text dark:border-white/15 dark:bg-surface dark:text-surface-text">
+            <div className="ml-10 flex items-center justify-between rounded-xl border border-light-text/15 bg-white px-4 py-2.5 text-sm font-medium text-light-text">
               <span>Move 2 steps</span>
-              <span className="text-xs font-semibold text-brand-700 tabular-nums dark:text-brand-300">+2</span>
+              <span className="text-xs font-semibold text-brand-700 tabular-nums">+2</span>
             </div>
-            <div className="ml-10 flex items-center justify-between rounded-xl border border-light-text/15 bg-white px-4 py-2.5 text-sm font-medium text-light-text dark:border-white/15 dark:bg-surface dark:text-surface-text">
+            <div className="ml-10 flex items-center justify-between rounded-xl border border-light-text/15 bg-white px-4 py-2.5 text-sm font-medium text-light-text">
               <span>Turn right 90°</span>
-              <CheckCircle2 className="w-4 h-4 text-[#2f6a43] dark:text-[#86c99b]" />
+              <CheckCircle2 className="w-4 h-4 text-[#2f6a43]" />
             </div>
           </div>
 
           <div
-            className="sm:col-span-5 aspect-square rounded-2xl border border-light-text/12 bg-white p-5 flex items-center justify-center dark:border-white/12 dark:bg-surface"
+            className="sm:col-span-5 aspect-square rounded-2xl border border-light-text/12 bg-white p-5 flex items-center justify-center"
             aria-hidden="true"
           >
             <svg viewBox="0 0 120 120" fill="none" className="w-full h-full">
-              <rect x="20" y="20" width="80" height="80" rx="12" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" strokeDasharray="5 5" className="text-light-text dark:text-surface-text" />
+              <rect x="20" y="20" width="80" height="80" rx="12" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" strokeDasharray="5 5" className="text-light-text" />
               <path d="M24 96V24H96V96H34" stroke="#c2410c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="24" cy="96" r="7" fill="#1f1b18" className="dark:fill-[#f5efe6]" />
+              <circle cx="24" cy="96" r="7" fill="#1f1b18" />
               <circle cx="96" cy="24" r="6" fill="#2f6a43" />
             </svg>
           </div>
         </div>
 
-        <p className="text-sm text-light-text-secondary dark:text-surface-muted">
+        <p className="text-sm text-light-text-secondary">
           Younger learners practice sequencing, loops, and debugging before moving into typed code.
         </p>
       </div>
@@ -194,24 +194,24 @@ function LabPreviewFrame({ id }) {
   const sampleBars = [
     { label: "Rounded leaf", pct: 86, tone: "bg-[#2f6a43]" },
     { label: "Pointed leaf", pct: 11, tone: "bg-brand-600" },
-    { label: "Unsure / noisy sample", pct: 3, tone: "bg-light-text/30 dark:bg-white/30" },
+    { label: "Unsure / noisy sample", pct: 3, tone: "bg-light-text/30" },
   ];
 
   return (
-    <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7 dark:border-white/12">
-      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-light-text dark:text-surface-text">
+    <div className="flex h-full min-h-[340px] flex-col justify-between rounded-[20px] border border-light-text/12 bg-band-paper p-5 sm:p-7">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-light-text">
         <span>Intro ML Notebook · Sample Classifier</span>
-        <span className="rounded-md bg-band-sky px-2.5 py-1 text-brand-700 dark:text-brand-300">
+        <span className="rounded-md bg-band-sky px-2.5 py-1 text-brand-700">
           Live concept lab
         </span>
       </div>
 
-      <div className="my-5 border-y border-light-text/12 py-5 space-y-4 dark:border-white/12">
+      <div className="my-5 border-y border-light-text/12 py-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-          <p className="font-display text-sm font-bold text-light-text dark:text-surface-text">
+          <p className="font-display text-sm font-bold text-light-text">
             Test input: Width 4.2 cm · Edge smooth
           </p>
-          <span className="text-xs font-medium text-light-text-secondary dark:text-surface-muted">
+          <span className="text-xs font-medium text-light-text-secondary">
             Teacher-led dataset
           </span>
         </div>
@@ -220,12 +220,12 @@ function LabPreviewFrame({ id }) {
           {sampleBars.map((row) => (
             <div key={row.label} className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-medium">
-                <span className="text-light-text dark:text-surface-text">{row.label}</span>
-                <span className="text-light-text-secondary tabular-nums dark:text-surface-muted">
+                <span className="text-light-text">{row.label}</span>
+                <span className="text-light-text-secondary tabular-nums">
                   {row.pct}%
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-light-text/10 dark:bg-white/10">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-light-text/10">
                 <div
                   className={`h-full rounded-full ${row.tone}`}
                   style={{ width: `${row.pct}%` }}
@@ -236,7 +236,7 @@ function LabPreviewFrame({ id }) {
         </div>
       </div>
 
-      <p className="text-sm text-light-text-secondary dark:text-surface-muted">
+      <p className="text-sm text-light-text-secondary">
         Explore how data shapes predictions in teacher-led lessons. Automated AI practice is planned on our roadmap.
       </p>
     </div>
@@ -296,7 +296,7 @@ export default function TinkeringLabShowcase() {
           role="tabpanel"
           aria-labelledby={`lab-tab-${current.id}`}
           tabIndex={0}
-          className="flex-1 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-surface"
+          className="flex-1 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -315,10 +315,10 @@ export default function TinkeringLabShowcase() {
 
       <div className="lg:col-span-5 flex flex-col justify-between">
         <div>
-          <h2 className="text-[clamp(1.875rem,3vw,2.5rem)] font-semibold tracking-[-0.025em] leading-[1.15] text-light-text dark:text-surface-text">
+          <h2 className="text-[clamp(1.875rem,3vw,2.5rem)] font-semibold tracking-[-0.025em] leading-[1.15] text-light-text">
             See what students build inside each track
           </h2>
-          <p className="mt-3 text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+          <p className="mt-3 text-base text-light-text-secondary leading-relaxed">
             Switch tracks to preview the core project students complete with teacher feedback.
           </p>
 
@@ -344,10 +344,10 @@ export default function TinkeringLabShowcase() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => setSelectedId(track.id)}
                   onKeyDown={(e) => handleKeyDown(e, idx)}
-                  className={`group flex w-full min-h-[68px] items-center justify-between gap-4 rounded-xl border px-5 py-3.5 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 dark:focus-visible:ring-brand-400 dark:focus-visible:ring-offset-surface ${
+                  className={`group flex w-full min-h-[68px] items-center justify-between gap-4 rounded-xl border px-5 py-3.5 text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${
                     isActive
-                      ? "border-band-ink bg-band-ink text-white dark:border-brand-700 dark:bg-brand-700"
-                      : "border-light-text/15 bg-band-paper text-light-text hover:border-light-text/30 hover:bg-light-hover dark:border-white/12 dark:bg-white/[0.04] dark:text-surface-text dark:hover:border-white/25 dark:hover:bg-white/[0.08]"
+                      ? "border-band-ink bg-band-ink text-white"
+                      : "border-light-text/15 bg-band-paper text-light-text hover:border-light-text/30 hover:bg-light-hover"
                   }`}
                 >
                   <div>
@@ -358,7 +358,7 @@ export default function TinkeringLabShowcase() {
                       className={`mt-0.5 text-sm ${
                         isActive
                           ? "text-white"
-                          : "text-light-text-secondary dark:text-surface-muted"
+                          : "text-light-text-secondary"
                       }`}
                     >
                       {track.line}
@@ -367,8 +367,8 @@ export default function TinkeringLabShowcase() {
                   <ArrowRight
                     className={`w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
                       isActive
-                        ? "text-[#f3ab70] dark:text-white"
-                        : "text-light-text/50 dark:text-white/55"
+                        ? "text-[#f3ab70]"
+                        : "text-light-text/50"
                     }`}
                     aria-hidden="true"
                   />
@@ -381,7 +381,7 @@ export default function TinkeringLabShowcase() {
         <div className="pt-4">
           <Link
             href={current.href}
-            className="group inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg px-1 dark:focus-visible:ring-brand-400"
+            className="group inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg px-1"
           >
             <span>See {current.title} syllabus</span>
             <ArrowRight

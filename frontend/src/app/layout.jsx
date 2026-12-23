@@ -120,26 +120,23 @@ const structuredData = {
 };
 
 export const viewport = {
-  themeColor: "#FAF8F5",
+  themeColor: "#FAF7F2",
 };
-
-const themeInitScript = `(function(){try{localStorage.setItem('theme','light');document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}catch(e){document.documentElement.classList.add('light');}})();`;
 
 export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable} light`}
+      className={`${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </head>
-      <body className="min-h-screen bg-light-bg text-light-text dark:bg-surface dark:text-surface-text font-sans antialiased">
+      <body className="min-h-screen bg-light-bg text-light-text font-sans antialiased">
         <a
           href="#main-content"
           className="fixed top-3 left-3 z-[100] -translate-y-24 focus:translate-y-0 transition-transform px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold shadow-soft-lg"

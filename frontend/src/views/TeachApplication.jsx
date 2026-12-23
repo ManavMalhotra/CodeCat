@@ -49,10 +49,10 @@ export default function TeachApplication() {
   return (
     <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
       <div className="lg:col-span-5 lg:pt-4 space-y-5">
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text dark:text-surface-text">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.1] text-light-text">
           Teach on CodeCat
         </h1>
-        <p className="text-base sm:text-lg text-light-text-secondary dark:text-surface-muted leading-relaxed">
+        <p className="text-base sm:text-lg text-light-text-secondary leading-relaxed">
           Share the subjects you love teaching. Tell us about your background,
           experience, and classroom approach so our team can review your profile.
         </p>
@@ -61,10 +61,10 @@ export default function TeachApplication() {
           {EXPECTATIONS.map((item) => (
             <li
               key={item}
-              className="flex items-start gap-2.5 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted"
+              className="flex items-start gap-2.5 text-sm sm:text-base text-light-text-secondary"
             >
               <Check
-                className="w-4 h-4 mt-1 text-brand-600 dark:text-brand-300 shrink-0"
+                className="w-4 h-4 mt-1 text-brand-600 shrink-0"
                 aria-hidden="true"
               />
               <span>{item}</span>
@@ -72,11 +72,11 @@ export default function TeachApplication() {
           ))}
         </ul>
 
-        <p className="pt-4 text-sm text-light-text-secondary dark:text-surface-muted">
+        <p className="pt-4 text-sm text-light-text-secondary">
           Looking to enroll as a learner?{" "}
           <Link
             href="/register"
-            className="font-semibold text-brand-600 dark:text-brand-300 hover:underline"
+            className="font-semibold text-brand-600 hover:underline"
           >
             Create a student account
           </Link>
@@ -85,13 +85,13 @@ export default function TeachApplication() {
       </div>
 
       <div className="lg:col-span-7">
-        <div className="rounded-3xl bg-light-card dark:bg-surface-card border border-light-border dark:border-surface-border p-7 sm:p-10 shadow-soft">
+        <div className="rounded-3xl bg-light-card border border-light-border p-7 sm:p-10 shadow-soft">
           {submitted ? (
             <div className="py-8 space-y-4">
-              <h2 className="text-2xl sm:text-3xl font-bold text-light-text dark:text-surface-text">
+              <h2 className="text-2xl sm:text-3xl font-bold text-light-text">
                 Application received
               </h2>
-              <p className="text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+              <p className="text-base text-light-text-secondary leading-relaxed">
                 Thank you for applying to teach on CodeCat. An administrator
                 will review your submission and reach out using the email
                 address you provided.
@@ -115,7 +115,7 @@ export default function TeachApplication() {
                 <div>
                   <label
                     htmlFor="teach-name"
-                    className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                    className="block text-sm font-semibold text-light-text mb-2"
                   >
                     Full name
                   </label>
@@ -133,7 +133,7 @@ export default function TeachApplication() {
                 <div>
                   <label
                     htmlFor="teach-email"
-                    className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                    className="block text-sm font-semibold text-light-text mb-2"
                   >
                     Email address
                   </label>
@@ -154,7 +154,7 @@ export default function TeachApplication() {
               <div>
                 <label
                   htmlFor="teach-phone"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Phone number
                 </label>
@@ -174,7 +174,7 @@ export default function TeachApplication() {
               <div>
                 <label
                   htmlFor="teach-skills"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Subjects or topics you teach
                 </label>
@@ -192,7 +192,7 @@ export default function TeachApplication() {
               <div>
                 <label
                   htmlFor="teach-experience"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Teaching experience
                 </label>
@@ -210,7 +210,7 @@ export default function TeachApplication() {
               <div>
                 <label
                   htmlFor="teach-bio"
-                  className="block text-sm font-semibold text-light-text dark:text-surface-text mb-2"
+                  className="block text-sm font-semibold text-light-text mb-2"
                 >
                   Short introduction
                 </label>

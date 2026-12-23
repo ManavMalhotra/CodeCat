@@ -64,7 +64,7 @@ export default function RoleWorkspacePreview() {
       <div
         role="tablist"
         aria-label="Choose platform view"
-        className="inline-flex p-1 rounded-full bg-light-bg dark:bg-surface border border-light-border dark:border-surface-border mb-8"
+        className="inline-flex p-1 rounded-full bg-light-bg border border-light-border mb-8"
       >
         {Object.values(VIEWS).map((view) => {
           const isSelected = active === view.id;
@@ -79,7 +79,7 @@ export default function RoleWorkspacePreview() {
               className={`relative px-5 py-2.5 rounded-full text-sm font-semibold transition-colors ${
                 isSelected
                   ? "text-white"
-                  : "text-light-text-secondary dark:text-surface-muted hover:text-light-text dark:hover:text-white"
+                  : "text-light-text-secondary hover:text-light-text"
               }`}
             >
               {isSelected && (
@@ -108,28 +108,28 @@ export default function RoleWorkspacePreview() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
         >
           <div className="lg:col-span-5">
-            <h3 className="text-2xl sm:text-3xl font-bold text-light-text dark:text-surface-text leading-snug">
+            <h3 className="text-2xl sm:text-3xl font-bold text-light-text leading-snug">
               {current.heading}
             </h3>
-            <p className="mt-4 text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+            <p className="mt-4 text-base text-light-text-secondary leading-relaxed">
               {current.summary}
             </p>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-light-border dark:divide-surface-border border-y border-light-border dark:border-surface-border">
+          <div className="lg:col-span-7 divide-y divide-light-border border-y border-light-border">
             {current.items.map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="py-5 flex items-start gap-4">
                   <Icon
-                    className="w-5 h-5 mt-0.5 shrink-0 text-brand-600 dark:text-brand-300"
+                    className="w-5 h-5 mt-0.5 shrink-0 text-brand-600"
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="font-display font-bold text-base text-light-text dark:text-surface-text">
+                    <p className="font-display font-bold text-base text-light-text">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-sm sm:text-base text-light-text-secondary dark:text-surface-muted leading-relaxed">
+                    <p className="mt-1 text-sm sm:text-base text-light-text-secondary leading-relaxed">
                       {item.detail}
                     </p>
                   </div>

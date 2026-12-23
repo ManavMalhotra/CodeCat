@@ -20,7 +20,7 @@ export default function HeroTinkeringStage({ imageSrc = null, alt = "" }) {
 
   return (
     <div
-      className="relative mx-auto w-full max-w-[760px] rounded-t-[20px] border border-b-0 border-light-text/12 bg-band-paper p-5 sm:p-6 dark:border-white/12"
+      className="relative mx-auto w-full max-w-[760px] rounded-t-[20px] border border-b-0 border-light-text/12 bg-band-paper p-5 sm:p-6"
       aria-label="Preview of CodeCat weekly live class and self-paced course flow"
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
@@ -40,12 +40,12 @@ export default function HeroTinkeringStage({ imageSrc = null, alt = "" }) {
         ].map((item) => (
           <div
             key={item.step}
-            className="rounded-xl border border-light-text/10 bg-white p-4 dark:border-white/10 dark:bg-surface"
+            className="rounded-xl border border-light-text/10 bg-white p-4"
           >
-            <p className="font-display text-sm font-bold text-light-text dark:text-surface-text">
+            <p className="font-display text-sm font-bold text-light-text">
               {item.step}
             </p>
-            <p className="mt-1 text-xs text-light-text-secondary dark:text-surface-muted leading-snug">
+            <p className="mt-1 text-xs text-light-text-secondary leading-snug">
               {item.detail}
             </p>
           </div>
