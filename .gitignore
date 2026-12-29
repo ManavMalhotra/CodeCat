@@ -12,6 +12,9 @@ backend/**/target/
 # Firebase secret (IMPORTANT)
 **/firebase.json
 
+# Docker Compose secrets such as MAIL_PASSWORD
+/.env
+
 # OS files
 .DS_Store
 Thumbs.db

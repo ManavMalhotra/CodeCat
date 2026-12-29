@@ -13,6 +13,8 @@ services:
 
   user-service:
     build: ./backend/user-service
+    environment:
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
     ports:
       - "8081:8081"
 
@@ -28,6 +30,8 @@ services:
 
   class-service:
     build: ./backend/class-service
+    environment:
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
     ports:
       - "8084:8084"
 
