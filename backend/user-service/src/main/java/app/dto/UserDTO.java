@@ -10,6 +10,7 @@ public class UserDTO {
     private String skills;
     private String experience;
     private String avatarUrl;
+    private String timezone;
     private Boolean earningsDisabled;
     private Boolean publicProfile;
 
@@ -75,6 +76,9 @@ public class UserDTO {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 
     public Boolean getEarningsDisabled() { return earningsDisabled; }
     public void setEarningsDisabled(Boolean earningsDisabled) { this.earningsDisabled = earningsDisabled; }

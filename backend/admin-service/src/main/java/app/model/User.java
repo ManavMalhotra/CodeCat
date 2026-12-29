@@ -18,6 +18,7 @@ public class User {
     private String skills;
     private String experience;
     private String avatarUrl;
+    private String timezone;
     private Boolean earningsDisabled = Boolean.FALSE;
     private Boolean publicProfile = Boolean.TRUE;
     private String status; // active or blocked
@@ -65,6 +66,9 @@ public class User {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
 
     public Boolean getEarningsDisabled() { return earningsDisabled; }
     public void setEarningsDisabled(Boolean earningsDisabled) { this.earningsDisabled = earningsDisabled; }

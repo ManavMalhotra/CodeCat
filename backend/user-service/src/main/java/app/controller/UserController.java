@@ -28,17 +28,9 @@ public class UserController {
             throw new RuntimeException("Unauthorized: UID missing");
         }
 
-        user.setId(uid);
-
-        if ("teacher".equalsIgnoreCase(user.getRole())) {
-            throw new RuntimeException("Teachers cannot self register");
-        }
-
-        if (user.getRole() == null || user.getRole().isEmpty()) {
-            user.setRole("student");
-        }
-
-        return userService.createUser(user);
+        // Public sign-up only ever creates students. Teachers come from an approved application,
+        // and id, email, role and status are never taken from the request body.
+        return userService.registerStudent(uid, (String) request.getAttribute("email"), user.getName());
     }
 
     @GetMapping("/me")
@@ -141,37 +133,6 @@ public class UserController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
                     .body("Failed to update earnings visibility: " + e.getMessage());
-        }
-    }
-
-    // ==================== CHANGE PASSWORD ====================
-    @PostMapping("/users/change-password")
-    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> passwordData,
-                                           HttpServletRequest request) {
-        try {
-            String uid = (String) request.getAttribute("uid");
-            if (uid == null) {
-                return ResponseEntity.status(401).body("Unauthorized: UID missing");
-            }
-
-            String oldPassword = passwordData.get("oldPassword");
-            String newPassword = passwordData.get("newPassword");
-
-            if (oldPassword == null || newPassword == null) {
-                return ResponseEntity.badRequest().body("Old password and new password are required");
-            }
-
-            boolean success = userService.changePassword(uid, oldPassword, newPassword);
-            
-            if (success) {
-                return ResponseEntity.ok("Password changed successfully");
-            } else {
-                return ResponseEntity.badRequest().body("Old password is incorrect");
-            }
-
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body("Failed to change password: " + e.getMessage());
         }
     }
 }

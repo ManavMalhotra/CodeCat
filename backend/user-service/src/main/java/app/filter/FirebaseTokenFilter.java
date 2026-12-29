@@ -21,18 +21,7 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        String path = request.getRequestURI();
-
-        // Public endpoints bypass
-        if (path.startsWith("/api/health") ||
-            (path.startsWith("/api/teacher-requests") && "POST".equals(request.getMethod())) ||
-            (path.startsWith("/api/users/public/") && "GET".equalsIgnoreCase(request.getMethod()))) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        // Internal service calls bypass
-        if ("true".equals(request.getHeader("X-Internal-Call"))) {
+        if (isPublic(request)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -56,8 +45,7 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
             request.setAttribute("uid", uid);
             request.setAttribute("email", email);
 
-            // Role aur status fetch karo (yeh part error cause kar raha tha)
-            loadUserRoleAndStatus(request, uid);
+            loadUserRole(request, uid);
 
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -65,29 +53,43 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
             return;
         }
 
+        if (requiresAdmin(request) && !"admin".equalsIgnoreCase((String) request.getAttribute("role"))) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.getWriter().write("Admin access required");
+            return;
+        }
+
         filterChain.doFilter(request, response);
     }
 
-    private void loadUserRoleAndStatus(HttpServletRequest request, String uid) {
+    /** Only applying as a teacher is public; reviewing applications is not. */
+    private static boolean isPublic(HttpServletRequest request) {
+        String path = request.getServletPath();
+        String method = request.getMethod();
+        return "/api/health".equals(path)
+                || ("POST".equals(method) && "/api/teacher-requests".equals(path))
+                || ("GET".equals(method) && path.startsWith("/api/users/public/"));
+    }
+
+    private static boolean requiresAdmin(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.startsWith("/admin/")
+                || path.startsWith("/api/admin/")
+                || path.startsWith("/api/teacher-requests")
+                || ("/api/users".equals(path) && !"POST".equals(request.getMethod()));
+    }
+
+    /** Blocked accounts, and accounts whose lookup fails, get no role and so fail every role check. */
+    private void loadUserRole(HttpServletRequest request, String uid) {
         try {
             Firestore db = FirestoreClient.getFirestore();
             DocumentSnapshot doc = db.collection("users").document(uid).get().get();
 
-            if (doc.exists()) {
-                String role = doc.getString("role");
-                String status = doc.getString("status");
-
-                if ("BLOCKED".equalsIgnoreCase(status)) {
-                    // Optional: block logic
-                }
-
-                if (role != null) {
-                    request.setAttribute("role", role);
-                }
+            if (doc.exists() && !"blocked".equalsIgnoreCase(doc.getString("status"))) {
+                request.setAttribute("role", doc.getString("role"));
             }
         } catch (Exception e) {
             System.err.println("Warning: Could not load user role/status: " + e.getMessage());
-            // Non-blocking — allow request to proceed even if Firestore fails
         }
     }
 }

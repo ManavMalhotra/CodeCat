@@ -40,14 +40,24 @@ public class UserService {
         return users;
     }
     
-    // ==================== CREATE NORMAL USER ====================
-    public String createUser(User user) throws Exception {
+    // ==================== REGISTER STUDENT ====================
+    /** Repeat calls only fill in the name, so they cannot change a role or lift a block. */
+    public String registerStudent(String uid, String email, String name) throws Exception {
         Firestore db = FirestoreClient.getFirestore();
+        String cleanName = name != null ? name.trim() : "";
 
-        db.collection(COLLECTION_NAME)
-                .document(user.getId())
-                .set(user)
-                .get();
+        if (getUserById(uid) != null) {
+            if (!cleanName.isEmpty()) {
+                db.collection(COLLECTION_NAME)
+                        .document(uid)
+                        .set(Map.of("name", cleanName), com.google.cloud.firestore.SetOptions.merge())
+                        .get();
+            }
+        } else {
+            User student = new User(uid, cleanName, email != null ? email : "", User.ROLE_STUDENT);
+            student.setPublicProfile(false);
+            db.collection(COLLECTION_NAME).document(uid).set(student).get();
+        }
 
         return "User created successfully";
     }
@@ -89,6 +99,7 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
 
    
         newUser.setRole(User.ROLE_STUDENT);
+        newUser.setPublicProfile(false);
     
 
     db.collection(COLLECTION_NAME)
@@ -268,6 +279,19 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
         if (profileData.getPublicProfile() != null) {
             existingUser.setPublicProfile(profileData.getPublicProfile());
         }
+        if (profileData.getTimezone() != null) {
+            String tz = profileData.getTimezone().trim();
+            if (tz.isEmpty()) {
+                existingUser.setTimezone(null);
+            } else {
+                try {
+                    java.time.ZoneId.of(tz);
+                } catch (Exception e) {
+                    throw new IllegalArgumentException("Invalid timezone: " + tz);
+                }
+                existingUser.setTimezone(tz);
+            }
+        }
         if (profileData.getAvatarUrl() != null) {
             String trimmedUrl = profileData.getAvatarUrl().trim();
             if (!trimmedUrl.isEmpty()) {
@@ -306,6 +330,18 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
     }
 
     // ==================== PUBLIC PROFILE (NO PII) ====================
+    /**
+     * Students are children, so their profiles are never public. The stored flag is ignored for
+     * them because it used to default to true and does not show that anyone chose to share.
+     */
+    static boolean isProfilePublic(User user) {
+        String role = user.getRole();
+        if (role == null || role.isBlank() || User.ROLE_STUDENT.equalsIgnoreCase(role)) {
+            return false;
+        }
+        return !Boolean.FALSE.equals(user.getPublicProfile());
+    }
+
     private Map<String, Object> toPublicProjection(User user) {
         Map<String, Object> data = new java.util.LinkedHashMap<>();
         data.put("id", user.getId());
@@ -327,7 +363,7 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
         if (User.STATUS_BLOCKED.equalsIgnoreCase(user.getStatus())) {
             return null;
         }
-        if (Boolean.FALSE.equals(user.getPublicProfile())) {
+        if (!isProfilePublic(user)) {
             return null;
         }
         if (user.getId() == null || user.getId().isEmpty()) {
@@ -343,29 +379,10 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
             if (user == null) continue;
             if (!User.ROLE_TEACHER.equalsIgnoreCase(user.getRole())) continue;
             if (User.STATUS_BLOCKED.equalsIgnoreCase(user.getStatus())) continue;
-            if (Boolean.FALSE.equals(user.getPublicProfile())) continue;
+            if (!isProfilePublic(user)) continue;
             result.add(toPublicProjection(user));
         }
         return result;
-    }
-
-    // ==================== CHANGE PASSWORD ====================
-    public boolean changePassword(String uid, String oldPassword, String newPassword) throws Exception {
-        try {
-            if (newPassword == null || newPassword.isEmpty() || newPassword.length() < 8) {
-                throw new IllegalArgumentException("New password must be at least 8 characters");
-            }
-
-            // Update password in Firebase Auth
-            FirebaseAuth.getInstance().updateUser(
-                new com.google.firebase.auth.UserRecord.UpdateRequest(uid)
-                    .setPassword(newPassword)
-            );
-
-            return true;
-        } catch (Exception e) {
-            throw new Exception("Failed to change password: " + e.getMessage());
-        }
     }
 
     // ==================== GET ALL USERS AS DTO ====================
@@ -384,8 +401,9 @@ public User getOrCreateUser(String uid, String email, String name) throws Except
             dto.setSkills(user.getSkills());
             dto.setExperience(user.getExperience());
             dto.setAvatarUrl(user.getAvatarUrl());
+            dto.setTimezone(user.getTimezone());
             dto.setEarningsDisabled(Boolean.TRUE.equals(user.getEarningsDisabled()));
-            dto.setPublicProfile(!Boolean.FALSE.equals(user.getPublicProfile()));
+            dto.setPublicProfile(isProfilePublic(user));
             userDTOs.add(dto);
         }
         

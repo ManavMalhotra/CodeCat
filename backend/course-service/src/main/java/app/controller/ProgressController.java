@@ -22,9 +22,30 @@ public class ProgressController {
 
     private static final Logger logger = LoggerFactory.getLogger(ProgressController.class);
 
+    private static boolean isSelf(HttpServletRequest request, String studentId) {
+        Object uid = request.getAttribute("uid");
+        return uid != null && uid.equals(studentId);
+    }
+
+    /** Students read only their own progress; teachers and admins may follow any student. */
+    private static boolean canRead(HttpServletRequest request, String studentId) {
+        Object role = request.getAttribute("role");
+        return isSelf(request, studentId)
+                || (role != null && ("teacher".equalsIgnoreCase(role.toString()) || "admin".equalsIgnoreCase(role.toString())));
+    }
+
+    private static ResponseEntity<?> forbidden() {
+        return ResponseEntity.status(403).body(Map.of("error", "You can only use your own progress"));
+    }
+
     @PostMapping
-    public ResponseEntity<?> createProgress(@RequestBody Progress progress) {
+    public ResponseEntity<?> createProgress(@RequestBody Progress progress, HttpServletRequest request) {
         try {
+            String uid = (String) request.getAttribute("uid");
+            if (uid == null) return forbidden();
+            // A caller-supplied id could overwrite someone else's record.
+            progress.setId(null);
+            progress.setStudentId(uid);
             logger.info("Progress creation for student: {}, lesson: {}", progress.getStudentId(), progress.getLessonId());
 
             String progressId = progressService.createProgress(progress);
@@ -37,12 +58,13 @@ public class ProgressController {
     }
 
     @GetMapping("/{progressId}")
-    public ResponseEntity<?> getProgress(@PathVariable String progressId) {
+    public ResponseEntity<?> getProgress(@PathVariable String progressId, HttpServletRequest request) {
         try {
             Progress progress = progressService.getProgress(progressId);
             if (progress == null) {
                 return ResponseEntity.notFound().build();
             }
+            if (!canRead(request, progress.getStudentId())) return forbidden();
             return ResponseEntity.ok(progress);
         } catch (Exception e) {
             logger.error("Error getting progress: {}", e.getMessage(), e);
@@ -52,7 +74,9 @@ public class ProgressController {
     }
 
     @GetMapping("/lesson/{studentId}/{lessonId}")
-    public ResponseEntity<?> getProgressByLesson(@PathVariable String studentId, @PathVariable String lessonId) {
+    public ResponseEntity<?> getProgressByLesson(@PathVariable String studentId, @PathVariable String lessonId,
+                                                HttpServletRequest request) {
+        if (!canRead(request, studentId)) return forbidden();
         try {
             Progress progress = progressService.getProgressByLessonAndStudent(studentId, lessonId);
             if (progress == null) {
@@ -68,7 +92,9 @@ public class ProgressController {
 
     @GetMapping("/course/{studentId}/{courseId}")
     public ResponseEntity<?> getCourseProgress(@PathVariable String studentId, @PathVariable String courseId,
-                                              @RequestParam(defaultValue = "0") int totalLessons) {
+                                              @RequestParam(defaultValue = "0") int totalLessons,
+                                              HttpServletRequest request) {
+        if (!canRead(request, studentId)) return forbidden();
         try {
             List<Progress> progressList = progressService.getProgressByCourse(studentId, courseId);
             List<String> completedLessonIds = progressList.stream()
@@ -99,7 +125,9 @@ public class ProgressController {
     @PostMapping("/{studentId}/{courseId}/{lessonId}/mark-complete")
     public ResponseEntity<?> markLessonComplete(@PathVariable String studentId,
                                                @PathVariable String courseId,
-                                               @PathVariable String lessonId) {
+                                               @PathVariable String lessonId,
+                                               HttpServletRequest request) {
+        if (!isSelf(request, studentId)) return forbidden();
         try {
             logger.info("Marking lesson complete - student: {}, lesson: {}", studentId, lessonId);
             progressService.markLessonComplete(studentId, courseId, lessonId);
@@ -112,8 +140,14 @@ public class ProgressController {
     }
 
     @PutMapping("/{progressId}")
-    public ResponseEntity<?> updateProgress(@PathVariable String progressId, @RequestBody Progress progress) {
+    public ResponseEntity<?> updateProgress(@PathVariable String progressId, @RequestBody Progress progress,
+                                            HttpServletRequest request) {
         try {
+            Progress existing = progressService.getProgress(progressId);
+            if (existing == null) return ResponseEntity.notFound().build();
+            if (!isSelf(request, existing.getStudentId())) return forbidden();
+            progress.setId(progressId);
+            progress.setStudentId(existing.getStudentId());
             logger.info("Progress update for: {}", progressId);
             progressService.updateProgress(progressId, progress);
             return ResponseEntity.ok(Map.of("success", true));

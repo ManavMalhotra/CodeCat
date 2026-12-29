@@ -27,21 +27,7 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        String path = request.getRequestURI();
-
-        // 🔥 INTERNAL SERVICE CALL BYPASS
-        String internalHeader = request.getHeader("X-Internal-Call");
-        if ("true".equals(internalHeader)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        // ✅ PUBLIC ENDPOINTS
-        boolean isPublic =
-            path.startsWith("/api/health") ||
-            (path.startsWith("/api/teacher-requests") && request.getMethod().equals("POST"));
-
-        if (isPublic) {
+        if ("/api/health".equals(request.getServletPath())) {
             filterChain.doFilter(request, response);
             return;
         }

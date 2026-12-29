@@ -60,6 +60,8 @@ public class AdminController {
                 return ResponseEntity.badRequest().body("Teacher name is required");
             }
 
+            System.out.println(user);
+
             user.setRole("teacher");
             User createdTeacher = userService.createTeacherWithAuth(user);
 
@@ -72,8 +74,7 @@ public class AdminController {
 
     // 🔥 APPROVE TEACHER REQUEST WITH PASSWORD
     @PostMapping("/approve-teacher/{requestId}")
-    public ResponseEntity<?> approveTeacherWithPassword(@PathVariable String requestId,
-                                                        @RequestBody Map<String, String> approvalData) {
+    public ResponseEntity<?> approveTeacherWithPassword(@PathVariable String requestId, @RequestBody Map<String, String> approvalData) {
         try {
             String name = approvalData.get("name");
             String email = approvalData.get("email");

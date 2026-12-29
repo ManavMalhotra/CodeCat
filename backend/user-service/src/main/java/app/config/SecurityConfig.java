@@ -12,7 +12,7 @@ public class SecurityConfig {
     public FilterRegistrationBean<FirebaseTokenFilter> firebaseFilter() {
         FilterRegistrationBean<FirebaseTokenFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(new FirebaseTokenFilter());
-        registration.addUrlPatterns("/api/*");
+        registration.addUrlPatterns("/api/*", "/admin/*");
         registration.setOrder(1);
         return registration;
     }

@@ -41,33 +41,21 @@ public class EnrollmentController {
     @Autowired
     private UserService userService;
 
+    private static boolean hasRole(HttpServletRequest request, String... allowed) {
+        Object role = request.getAttribute("role");
+        for (String name : allowed) {
+            if (role != null && name.equalsIgnoreCase(role.toString())) return true;
+        }
+        return false;
+    }
+
+    private static ResponseEntity<?> forbidden(String message) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(message);
+    }
+
     @GetMapping("/health")
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("Enrollment Service is running 🚀");
-    }
-
-    @PostMapping("/enrollments")
-    public ResponseEntity<?> enroll(@RequestBody Enrollment enrollment,
-                                   HttpServletRequest request) {
-        try {
-            String token = request.getHeader("Authorization");
-
-            if (token == null || !token.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body("Missing or invalid Authorization header");
-            }
-
-            Enrollment result = enrollmentService.enroll(enrollment, token);
-            return ResponseEntity.status(HttpStatus.CREATED).body(result);
-
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Something went wrong while enrolling");
-        }
     }
 
     @GetMapping("/my-courses")
@@ -91,7 +79,8 @@ public class EnrollmentController {
     }
 
        @GetMapping("/enrollments")
-    public ResponseEntity<?> getAllEnrollments() {
+    public ResponseEntity<?> getAllEnrollments(HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             List<app.model.Enrollment> list = enrollmentService.getAllEnrollments();
             return ResponseEntity.ok(list);
@@ -103,7 +92,8 @@ public class EnrollmentController {
     }
 
     @GetMapping("/enrollments/course/{courseId}")
-    public ResponseEntity<?> getEnrollmentsByCourse(@PathVariable String courseId) {
+    public ResponseEntity<?> getEnrollmentsByCourse(@PathVariable String courseId, HttpServletRequest request) {
+        if (!hasRole(request, "admin", "teacher")) return forbidden("Teachers and admins only");
         try {
             List<app.model.Enrollment> list = enrollmentService.getEnrollmentsByCourse(courseId);
             return ResponseEntity.ok(list);
@@ -115,7 +105,8 @@ public class EnrollmentController {
     }
 
     @GetMapping("/enrollments/stats")
-    public ResponseEntity<?> getEnrollmentStats() {
+    public ResponseEntity<?> getEnrollmentStats(HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             EnrollmentStats stats = enrollmentService.getEnrollmentStats();
             return ResponseEntity.ok(stats);
@@ -199,7 +190,8 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
     }
 
     @GetMapping("/enrollment-requests")
-    public ResponseEntity<?> listEnrollmentRequests() {
+    public ResponseEntity<?> listEnrollmentRequests(HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             Firestore db = FirestoreClient.getFirestore();
             List<EnrollmentRequest> list = db.collection("enrollment_requests").whereEqualTo("status", "pending").get().get().getDocuments()
@@ -212,7 +204,8 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
     }
 
     @GetMapping("/enrollment-requests/enriched/all")
-    public ResponseEntity<?> listEnrollmentRequestsEnriched() {
+    public ResponseEntity<?> listEnrollmentRequestsEnriched(HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             Firestore db = FirestoreClient.getFirestore();
             List<EnrollmentRequest> list = db.collection("enrollment_requests").get().get().getDocuments()
@@ -276,6 +269,7 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
 
     @PostMapping("/enrollment-requests/{id}/approve")
     public ResponseEntity<?> approveRequest(@PathVariable String id, HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             String adminUid = (String) request.getAttribute("uid");
             if (adminUid == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
@@ -312,6 +306,7 @@ public ResponseEntity<?> adminEnroll(@RequestBody EnrollmentRequest req,
 
     @PostMapping("/enrollment-requests/{id}/reject")
     public ResponseEntity<?> rejectRequest(@PathVariable String id, @RequestBody(required = false) String reason, HttpServletRequest request) {
+        if (!hasRole(request, "admin")) return forbidden("Admin only");
         try {
             String adminUid = (String) request.getAttribute("uid");
             if (adminUid == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");

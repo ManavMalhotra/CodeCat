@@ -26,17 +26,12 @@ public class SupportService {
         }
     }
 
-    public List<Map<String, Object>> getUserTickets(String uid) {
+    public List<Map<String, Object>> getAllTickets() {
         List<Map<String, Object>> tickets = new ArrayList<>();
         Map<String, Map<String, Object>> raiserCache = new HashMap<>();
         try {
             Firestore db = FirestoreClient.getFirestore();
-            List<QueryDocumentSnapshot> docs;
-            if (uid == null || uid.isEmpty()) {
-                docs = db.collection("support_tickets").get().get().getDocuments();
-            } else {
-                docs = db.collection("support_tickets").whereEqualTo("userId", uid).get().get().getDocuments();
-            }
+            List<QueryDocumentSnapshot> docs = db.collection("support_tickets").get().get().getDocuments();
 
             for (QueryDocumentSnapshot d : docs) {
                 Map<String, Object> data = d.getData();

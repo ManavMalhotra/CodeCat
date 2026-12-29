@@ -230,19 +230,9 @@ public class AdminController {
 
     // ======================= PAYMENTS =======================
     @GetMapping("/payments")
-    public ResponseEntity<?> getPayments(HttpServletRequest request) {
+    public ResponseEntity<?> getPayments() {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (uid == null) uid = "";
-            
-            // If called by admin (no uid) return all transactions, otherwise user-specific
-            if (uid.isEmpty()) {
-                List<Map<String, Object>> transactions = paymentService.getAllTransactions();
-                return ResponseEntity.ok(transactions);
-            } else {
-                List<Map<String, Object>> transactions = paymentService.getUserTransactions(uid);
-                return ResponseEntity.ok(transactions);
-            }
+            return ResponseEntity.ok(paymentService.getAllTransactions());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to fetch payments");
         }
@@ -304,13 +294,9 @@ public class AdminController {
 
     // ======================= SUPPORT =======================
     @GetMapping("/support/tickets")
-    public ResponseEntity<?> getSupportTickets(HttpServletRequest request) {
+    public ResponseEntity<?> getSupportTickets() {
         try {
-            String uid = (String) request.getAttribute("uid");
-            if (uid == null) uid = "";
-            
-            List<Map<String, Object>> tickets = supportService.getUserTickets(uid);
-            return ResponseEntity.ok(tickets);
+            return ResponseEntity.ok(supportService.getAllTickets());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to fetch support tickets");
         }

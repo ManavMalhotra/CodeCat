@@ -46,8 +46,6 @@ public class UserServiceClient {
             }
             
         }
-        // 🔥 ADD THIS
-        headers.set("X-Internal-Call", "true");
 
         return headers;
     }
