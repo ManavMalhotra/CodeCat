@@ -29,9 +29,9 @@ To get these values:
 3. Copy the config object
 
 ### 3. Set backend URL
-The `.env` file already points to `http://localhost:8080` (the API Gateway). Change if needed:
+The `.env` file already points to `https://srv2316397.hstgr.cloud` (the API Gateway). Change if needed:
 ```
-REACT_APP_API_URL=http://localhost:8080
+REACT_APP_API_URL=https://srv2316397.hstgr.cloud
 ```
 
 ### 4. Start the app

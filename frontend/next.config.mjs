@@ -23,15 +23,10 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    const backendOrigin =
-      process.env.API_INTERNAL_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      process.env.REACT_APP_API_URL ||
-      "http://localhost:8080";
     return [
       {
         source: "/api/:path*",
-        destination: `${backendOrigin}/api/:path*`,
+        destination: `${envBridge.NEXT_PUBLIC_API_URL}/api/:path*`,
       },
     ];
   },
