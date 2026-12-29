@@ -1,0 +1,82 @@
+# Production backend for one small VPS. Only Caddy publishes ports; Docker-published ports bypass ufw.
+name: skillnest
+
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 512m
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-java: &java
+  JAVA_TOOL_OPTIONS: "-Xmx256m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m"
+
+x-mail: &mail
+  SPRING_MAIL_USERNAME: "${MAIL_USERNAME}"
+  MAIL_PASSWORD: "${MAIL_PASSWORD}"
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    mem_limit: 128m
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMAIN: "${API_DOMAIN:?set API_DOMAIN in .env}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { SERVICE: api-gateway } }
+    environment:
+      <<: *java
+      USER_SERVICE_URL: http://user-service:8081
+      TEACHER_REQUEST_SERVICE_URL: http://user-service:8081
+      COURSE_SERVICE_URL: http://course-service:8082
+      ENROLLMENT_SERVICE_URL: http://enrollment-service:8083
+      CLASS_SERVICE_URL: http://class-service:8084
+      ADMIN_SERVICE_URL: http://admin-service:8086
+      APP_CORS_ALLOWED_ORIGINS: "${CORS_ORIGINS:?set CORS_ORIGINS in .env}"
+
+  user-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: user-service } }
+    environment:
+      <<: [*java, *mail]
+
+  course-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: course-service } }
+    environment:
+      <<: *java
+      SERVICES_GATEWAY_URL: http://api-gateway:8080
+
+  enrollment-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: enrollment-service } }
+    environment:
+      <<: *java
+      SERVICES_COURSE_URL: http://course-service:8082/api/courses
+      SERVICES_USER_URL: http://user-service:8081/api/users
+
+  class-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: class-service } }
+    environment:
+      <<: [*java, *mail]
+
+  admin-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: admin-service } }
+    environment:
+      <<: *java
+      SERVICES_USER_URL: http://user-service:8081
+      SERVICES_COURSE_URL: http://course-service:8082
+      SERVICES_ENROLLMENT_URL: http://enrollment-service:8083
+
+volumes:
+  caddy_data:
+  caddy_config:
