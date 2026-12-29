@@ -16,7 +16,10 @@ import ProgressBar from "@/components/ProgressBar";
 import { EmptyState, Spinner } from "@/components/ui";
 
 const CourseLearning = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const canViewTeacherNotes = ["teacher", "admin"].includes(
+    String(profile?.role || "").toLowerCase()
+  );
   const { courseId } = useParams();
   const queryClient = useQueryClient();
   const [selectedModule, setSelectedModule] = useState(null);
@@ -152,6 +155,7 @@ const CourseLearning = () => {
                 prevLesson={prevLesson}
                 nextLesson={nextLesson}
                 onSelectLesson={handleSelectLessonAndModule}
+                canViewTeacherNotes={canViewTeacherNotes}
               />
             ) : (
               <EmptyState

@@ -8,16 +8,23 @@ import {
   ArrowDown,
   BookText,
   ChevronDown,
+  Code2,
   Download,
   Eye,
+  FileSpreadsheet,
   FileText,
+  Link2,
+  Lock,
+  Pencil,
   Plus,
+  Presentation,
   Trash2,
   Video,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import Layout from "@/components/Layout";
+import { useAuth } from "@/context/AuthContext";
 import {
   Badge,
   EmptyState,
@@ -31,6 +38,7 @@ import {
   getLessonsByModule,
   createModule,
   createLesson,
+  updateLesson,
   createAssignment,
   createClass,
   getCourseById,
@@ -47,8 +55,191 @@ import {
 import { formatDateTime, safeHttpUrl } from "@/lib/format";
 import { queryKeys } from "@/lib/queryClient";
 
+const EMPTY_RESOURCES = {
+  slidesUrl: "",
+  scratchUrl: "",
+  practiceSheetUrl: "",
+  teacherNotes: "",
+  links: [],
+};
+
+function resourcesFromLesson(lesson) {
+  return {
+    slidesUrl: lesson?.slidesUrl || "",
+    scratchUrl: lesson?.scratchUrl || "",
+    practiceSheetUrl: lesson?.practiceSheetUrl || "",
+    teacherNotes: lesson?.teacherNotes || "",
+    links: Array.isArray(lesson?.links)
+      ? lesson.links.map((item) => ({ label: item?.label || "", url: item?.url || "" }))
+      : [],
+  };
+}
+
+function buildValidatedResources(values) {
+  const urlChecks = [
+    ["slidesUrl", "Google Slides URL"],
+    ["scratchUrl", "Scratch project URL"],
+    ["practiceSheetUrl", "practice sheet URL"],
+  ];
+  const out = {};
+  for (const [key, label] of urlChecks) {
+    const raw = String(values?.[key] || "").trim();
+    if (!raw) {
+      out[key] = "";
+      continue;
+    }
+    const safe = safeHttpUrl(raw);
+    if (!safe) return { error: `Please enter a valid http(s) ${label}.` };
+    out[key] = safe;
+  }
+
+  const cleanLinks = [];
+  for (const row of values?.links || []) {
+    const rawUrl = String(row?.url || "").trim();
+    const rawLabel = String(row?.label || "").trim();
+    if (!rawUrl && !rawLabel) continue;
+    const safe = safeHttpUrl(rawUrl);
+    if (!safe) return { error: "Each reference link needs a valid http(s) URL." };
+    cleanLinks.push({ label: rawLabel || safe, url: safe });
+    if (cleanLinks.length >= 20) break;
+  }
+
+  out.links = cleanLinks;
+  out.teacherNotes = String(values?.teacherNotes || "").trim();
+  return { data: out };
+}
+
+function LessonResourceFields({ values, onChange, idPrefix }) {
+  const updateField = (key, value) => onChange({ ...values, [key]: value });
+  const updateLink = (idx, key, value) => {
+    const next = values.links.map((row, i) => (i === idx ? { ...row, [key]: value } : row));
+    updateField("links", next);
+  };
+  const addLink = () => {
+    if (values.links.length >= 20) return;
+    updateField("links", [...values.links, { label: "", url: "" }]);
+  };
+  const removeLink = (idx) => {
+    updateField("links", values.links.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="space-y-3 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${idPrefix}-slides`} className="flex items-center gap-1.5 text-xs font-medium text-[#524B45] mb-1">
+            <Presentation className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />
+            Google Slides notes
+          </label>
+          <input
+            id={`${idPrefix}-slides`}
+            type="url"
+            value={values.slidesUrl}
+            onChange={(e) => updateField("slidesUrl", e.target.value)}
+            placeholder="https://docs.google.com/presentation/d/..."
+            className="input-field text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor={`${idPrefix}-scratch`} className="flex items-center gap-1.5 text-xs font-medium text-[#524B45] mb-1">
+            <Code2 className="w-3.5 h-3.5 text-[#3730A3]" aria-hidden="true" />
+            Scratch project
+          </label>
+          <input
+            id={`${idPrefix}-scratch`}
+            type="url"
+            value={values.scratchUrl}
+            onChange={(e) => updateField("scratchUrl", e.target.value)}
+            placeholder="https://scratch.mit.edu/projects/..."
+            className="input-field text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor={`${idPrefix}-sheet`} className="flex items-center gap-1.5 text-xs font-medium text-[#524B45] mb-1">
+          <FileSpreadsheet className="w-3.5 h-3.5 text-[#166534]" aria-hidden="true" />
+          Practice sheet (PDF or link)
+        </label>
+        <input
+          id={`${idPrefix}-sheet`}
+          type="url"
+          value={values.practiceSheetUrl}
+          onChange={(e) => updateField("practiceSheetUrl", e.target.value)}
+          placeholder="https://... (worksheet, PDF, or assignment link)"
+          className="input-field text-sm"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-[#524B45]">
+            <Link2 className="w-3.5 h-3.5 text-[#524B45]" aria-hidden="true" />
+            Reference links ({values.links.length}/20)
+          </span>
+          <button
+            type="button"
+            onClick={addLink}
+            disabled={values.links.length >= 20}
+            className="text-xs font-semibold text-[#9A3412] hover:underline disabled:opacity-40 inline-flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Add link
+          </button>
+        </div>
+        {values.links.length > 0 && (
+          <div className="space-y-2">
+            {values.links.map((row, idx) => (
+              <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <input
+                  type="text"
+                  value={row.label}
+                  onChange={(e) => updateLink(idx, "label", e.target.value)}
+                  placeholder="Label (e.g., Arduino kit guide)"
+                  className="input-field text-sm sm:col-span-5"
+                />
+                <input
+                  type="url"
+                  value={row.url}
+                  onChange={(e) => updateLink(idx, "url", e.target.value)}
+                  placeholder="https://..."
+                  className="input-field text-sm sm:col-span-6"
+                />
+                <button
+                  type="button"
+                  aria-label="Remove link"
+                  onClick={() => removeLink(idx)}
+                  className="p-2 rounded-lg text-[#B91C1C] hover:bg-[#FEF2F2] justify-self-start sm:justify-self-center"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor={`${idPrefix}-teacher-notes`} className="flex items-center gap-1.5 text-xs font-medium text-[#7C5300] mb-1">
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          Teacher notes (private)
+        </label>
+        <textarea
+          id={`${idPrefix}-teacher-notes`}
+          rows={3}
+          value={values.teacherNotes}
+          onChange={(e) => updateField("teacherNotes", e.target.value)}
+          placeholder="Lesson pacing, common mistakes, answer keys. Hidden from students."
+          className="input-field text-sm resize-y bg-[#FEF9EC]/60 border-[#EAB308]/40 focus:border-[#B45309]"
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function AdminContentManager() {
   const { courseId } = useParams();
+  const { timeZone } = useAuth();
   const queryClient = useQueryClient();
   const invalidateOutline = () => queryClient.invalidateQueries({ queryKey: queryKeys.courseOutline(courseId) });
   const [course, setCourse] = useState(null);
@@ -60,7 +251,12 @@ export default function AdminContentManager() {
   const [showModuleModal, setShowModuleModal] = useState(false);
   const [recurring, setRecurring] = useState("none");
   const [lessonType, setLessonType] = useState("VIDEO");
+  const [newResources, setNewResources] = useState(EMPTY_RESOURCES);
+  const [showAddResources, setShowAddResources] = useState(false);
   const [savingLesson, setSavingLesson] = useState(false);
+  const [editingLesson, setEditingLesson] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchModules = useCallback(async () => {
@@ -210,6 +406,17 @@ export default function AdminContentManager() {
       payload.duration = rawDuration > 0 ? rawDuration : 0;
     }
 
+    const validated = buildValidatedResources(newResources);
+    if (validated.error) {
+      toast.error(validated.error);
+      return;
+    }
+    if (validated.data.slidesUrl) payload.slidesUrl = validated.data.slidesUrl;
+    if (validated.data.scratchUrl) payload.scratchUrl = validated.data.scratchUrl;
+    if (validated.data.practiceSheetUrl) payload.practiceSheetUrl = validated.data.practiceSheetUrl;
+    if (validated.data.links.length > 0) payload.links = validated.data.links;
+    if (validated.data.teacherNotes) payload.teacherNotes = validated.data.teacherNotes;
+
     setSavingLesson(true);
     try {
       await createLesson(payload);
@@ -221,12 +428,103 @@ export default function AdminContentManager() {
             : "Video lesson added"
       );
       e.target.reset();
+      setNewResources(EMPTY_RESOURCES);
+      setShowAddResources(false);
       invalidateOutline();
       await handleSelectModule(selectedModule);
     } catch {
       toast.error("Failed to add lesson");
     } finally {
       setSavingLesson(false);
+    }
+  };
+
+  const openEditLesson = (lesson) => {
+    const rawType = String(lesson.type || "").toUpperCase();
+    const inferredType =
+      rawType || (lesson.content ? "TEXT" : lesson.notesPdfUrl && !lesson.videoUrl ? "PDF" : "VIDEO");
+    setEditingLesson(lesson);
+    setEditForm({
+      title: lesson.title || "",
+      description: lesson.description || "",
+      type: inferredType,
+      duration: lesson.duration > 0 ? String(lesson.duration) : "",
+      url: inferredType === "PDF" ? lesson.notesPdfUrl || lesson.videoUrl || "" : lesson.videoUrl || "",
+      content: lesson.content || "",
+      resources: resourcesFromLesson(lesson),
+    });
+  };
+
+  const handleSaveEditLesson = async (e) => {
+    e.preventDefault();
+    if (!editingLesson || !editForm) return;
+    const title = editForm.title.trim();
+    if (!title) {
+      toast.error("Please enter a lesson title.");
+      return;
+    }
+
+    const validated = buildValidatedResources(editForm.resources);
+    if (validated.error) {
+      toast.error(validated.error);
+      return;
+    }
+
+    const rawDuration = parseInt(editForm.duration, 10);
+    const payload = {
+      moduleId: editingLesson.moduleId || selectedModule?.id,
+      courseId: editingLesson.courseId || courseId,
+      orderNo: editingLesson.orderNo || 0,
+      isPreviewFree: Boolean(editingLesson.isPreviewFree),
+      title,
+      description: editForm.description.trim(),
+      type: editForm.type,
+      slidesUrl: validated.data.slidesUrl,
+      scratchUrl: validated.data.scratchUrl,
+      practiceSheetUrl: validated.data.practiceSheetUrl,
+      links: validated.data.links,
+      teacherNotes: validated.data.teacherNotes,
+    };
+
+    if (editForm.type === "TEXT") {
+      const content = editForm.content.trim();
+      if (!content) {
+        toast.error("Please write the reading content for this lesson.");
+        return;
+      }
+      payload.content = content;
+      const words = content.split(/\s+/).filter(Boolean).length;
+      payload.duration = rawDuration > 0 ? rawDuration : Math.max(1, Math.ceil(words / 200));
+    } else if (editForm.type === "PDF") {
+      const safe = safeHttpUrl(editForm.url.trim());
+      if (!safe) {
+        toast.error("Please enter a valid http(s) PDF link.");
+        return;
+      }
+      payload.notesPdfUrl = safe;
+      payload.duration = rawDuration > 0 ? rawDuration : 0;
+    } else {
+      const safe = safeHttpUrl(editForm.url.trim());
+      if (!safe) {
+        toast.error("Please enter a valid http(s) video link.");
+        return;
+      }
+      payload.videoUrl = safe;
+      payload.duration = rawDuration > 0 ? rawDuration : 0;
+    }
+
+    setSavingEdit(true);
+    try {
+      await updateLesson(editingLesson.id, payload);
+      toast.success("Lesson updated");
+      setEditingLesson(null);
+      setEditForm(null);
+      invalidateOutline();
+      if (selectedModule) await handleSelectModule(selectedModule);
+    } catch {
+      toast.error("Failed to update lesson");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -491,6 +789,30 @@ export default function AdminContentManager() {
                     />
                   )}
 
+                  <div className="rounded-xl border border-[#E6DFD5] bg-white px-3.5 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddResources((v) => !v)}
+                      aria-expanded={showAddResources}
+                      className="w-full flex items-center justify-between gap-2 text-xs font-semibold text-[#524B45]"
+                    >
+                      <span>Attachments &amp; teacher notes (Slides, Scratch, sheet, links)</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${showAddResources ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {showAddResources && (
+                      <div className="mt-3 pt-3 border-t border-[#EFE9E0]">
+                        <LessonResourceFields
+                          values={newResources}
+                          onChange={setNewResources}
+                          idPrefix="add-lesson"
+                        />
+                      </div>
+                    )}
+                  </div>
+
                   <button type="submit" disabled={savingLesson} className="w-full btn-primary justify-center">
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     {savingLesson
@@ -512,28 +834,67 @@ export default function AdminContentManager() {
                         key={l.id}
                         className="px-4 py-3 rounded-xl bg-white border border-[#E6DFD5] flex items-center justify-between gap-3"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-xs font-semibold text-[#665E57] tabular-nums w-5">
-                            {idx + 1}.
-                          </span>
-                          {String(l.type || "").toUpperCase() === "TEXT" ? (
-                            <BookText className="w-4 h-4 text-[#3730A3] shrink-0" aria-hidden="true" />
-                          ) : String(l.type || "").toUpperCase() === "PDF" ? (
-                            <FileText className="w-4 h-4 text-[#9A3412] shrink-0" aria-hidden="true" />
-                          ) : (
-                            <Video className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
-                          )}
-                          <span className="text-sm font-medium text-[#1F1B18] truncate">{l.title}</span>
-                          <Badge variant={String(l.type || "").toUpperCase() === "TEXT" ? "info" : String(l.type || "").toUpperCase() === "PDF" ? "brand" : "success"}>
-                            {String(l.type || "").toUpperCase() === "TEXT" ? "Read" : String(l.type || "").toUpperCase() === "PDF" ? "PDF" : "Video"}
-                          </Badge>
-                          {l.duration > 0 && (
-                            <span className="text-xs text-[#665E57] tabular-nums shrink-0">
-                              {l.duration} min
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-xs font-semibold text-[#665E57] tabular-nums w-5 shrink-0">
+                              {idx + 1}.
                             </span>
+                            {String(l.type || "").toUpperCase() === "TEXT" ? (
+                              <BookText className="w-4 h-4 text-[#3730A3] shrink-0" aria-hidden="true" />
+                            ) : String(l.type || "").toUpperCase() === "PDF" ? (
+                              <FileText className="w-4 h-4 text-[#9A3412] shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Video className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
+                            )}
+                            <span className="text-sm font-medium text-[#1F1B18] truncate">{l.title}</span>
+                            <Badge variant={String(l.type || "").toUpperCase() === "TEXT" ? "info" : String(l.type || "").toUpperCase() === "PDF" ? "brand" : "success"}>
+                              {String(l.type || "").toUpperCase() === "TEXT" ? "Read" : String(l.type || "").toUpperCase() === "PDF" ? "PDF" : "Video"}
+                            </Badge>
+                            {l.duration > 0 && (
+                              <span className="text-xs text-[#665E57] tabular-nums shrink-0">
+                                {l.duration} min
+                              </span>
+                            )}
+                          </div>
+                          {(l.slidesUrl || l.scratchUrl || l.practiceSheetUrl || (Array.isArray(l.links) && l.links.length > 0) || l.teacherNotes) && (
+                            <div className="pl-7 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#665E57]">
+                              {l.slidesUrl && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FFF0E5] text-[#9A3412]">
+                                  <Presentation className="w-3 h-3" aria-hidden="true" /> Slides
+                                </span>
+                              )}
+                              {l.scratchUrl && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#3730A3]">
+                                  <Code2 className="w-3 h-3" aria-hidden="true" /> Scratch
+                                </span>
+                              )}
+                              {l.practiceSheetUrl && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EAF4EC] text-[#166534]">
+                                  <FileSpreadsheet className="w-3 h-3" aria-hidden="true" /> Sheet
+                                </span>
+                              )}
+                              {Array.isArray(l.links) && l.links.length > 0 && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F3EFEA] text-[#524B45]">
+                                  <Link2 className="w-3 h-3" aria-hidden="true" /> {l.links.length} {l.links.length === 1 ? "link" : "links"}
+                                </span>
+                              )}
+                              {l.teacherNotes && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF9EC] text-[#92400E] border border-[#EAB308]/40">
+                                  <Lock className="w-3 h-3" aria-hidden="true" /> Notes
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            aria-label="Edit lesson"
+                            onClick={() => openEditLesson(l)}
+                            className="p-1.5 rounded-lg text-[#524B45] hover:bg-[#FAF7F2]"
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
                           <button
                             type="button"
                             aria-label="Move lesson up"
@@ -648,7 +1009,7 @@ export default function AdminContentManager() {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#1F1B18] truncate">{c.title}</p>
                       <p className="text-xs text-[#665E57] tabular-nums">
-                        {c.startTime ? formatDateTime(c.startTime) : "TBD"}
+                        {c.startTime ? formatDateTime(c.startTime, timeZone, true) : "TBD"}
                       </p>
                     </div>
                     <button
@@ -712,6 +1073,115 @@ export default function AdminContentManager() {
             <button type="submit" className="btn-primary">Create module</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(editingLesson && editForm)}
+        onClose={() => {
+          setEditingLesson(null);
+          setEditForm(null);
+        }}
+        title="Edit lesson"
+        subtitle={editingLesson?.title}
+      >
+        {editForm && (
+          <form onSubmit={handleSaveEditLesson} className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Lesson format">
+              {[
+                { id: "VIDEO", label: "Video", icon: Video },
+                { id: "PDF", label: "PDF notes", icon: FileText },
+                { id: "TEXT", label: "Text / Read", icon: BookText },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const active = editForm.type === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setEditForm((prev) => ({ ...prev, type: opt.id }))}
+                    aria-pressed={active}
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      active
+                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
+                        : "bg-white text-[#524B45] border-[#E6DFD5] hover:border-[#C9BFB0]"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                value={editForm.title}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder="Lesson title"
+                className="input-field sm:col-span-2"
+                required
+              />
+              <input
+                type="number"
+                min="0"
+                value={editForm.duration}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, duration: e.target.value }))}
+                placeholder={editForm.type === "TEXT" ? "Min (auto)" : "Duration (min)"}
+                className="input-field"
+              />
+            </div>
+
+            <input
+              value={editForm.description}
+              onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+              placeholder="Short summary (optional)"
+              className="input-field"
+            />
+
+            {editForm.type === "TEXT" ? (
+              <textarea
+                rows={6}
+                value={editForm.content}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, content: e.target.value }))}
+                className="input-field font-mono text-sm leading-relaxed resize-y"
+                required
+              />
+            ) : (
+              <input
+                type="url"
+                value={editForm.url}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, url: e.target.value }))}
+                placeholder={editForm.type === "PDF" ? "https://... (PDF link)" : "https://youtube.com/... or direct MP4 URL"}
+                className="input-field"
+                required
+              />
+            )}
+
+            <div className="pt-2 border-t border-[#EFE9E0]">
+              <LessonResourceFields
+                values={editForm.resources}
+                onChange={(resources) => setEditForm((prev) => ({ ...prev, resources }))}
+                idPrefix="edit-lesson"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingLesson(null);
+                  setEditForm(null);
+                }}
+                className="btn-ghost"
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={savingEdit} className="btn-primary">
+                {savingEdit ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
     </Layout>
   );

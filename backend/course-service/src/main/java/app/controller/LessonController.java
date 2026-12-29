@@ -91,9 +91,13 @@ public class LessonController {
     }
 
     @GetMapping("/module/{moduleId}")
-    public ResponseEntity<?> getLessonsByModule(@PathVariable String moduleId) {
+    public ResponseEntity<?> getLessonsByModule(@PathVariable String moduleId, HttpServletRequest request) {
         try {
-            return ResponseEntity.ok(lessonService.getLessonsByModule(moduleId));
+            List<Lesson> lessons = lessonService.getLessonsByModule(moduleId);
+            if (!isTeacherOrAdminRole(request)) {
+                lessons.forEach(l -> l.setTeacherNotes(null));
+            }
+            return ResponseEntity.ok(lessons);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
@@ -101,17 +105,25 @@ public class LessonController {
     }
 
     @GetMapping("/{lessonId}")
-    public ResponseEntity<?> getLesson(@PathVariable String lessonId) {
+    public ResponseEntity<?> getLesson(@PathVariable String lessonId, HttpServletRequest request) {
         try {
             Lesson lesson = lessonService.getLesson(lessonId);
             if (lesson == null) {
                 return ResponseEntity.notFound().build();
+            }
+            if (!isTeacherOrAdminRole(request)) {
+                lesson.setTeacherNotes(null);
             }
             return ResponseEntity.ok(lesson);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
         }
+    }
+
+    private boolean isTeacherOrAdminRole(HttpServletRequest request) {
+        String role = (String) request.getAttribute("role");
+        return "admin".equalsIgnoreCase(role) || "teacher".equalsIgnoreCase(role);
     }
 
     @PutMapping("/{lessonId}")
