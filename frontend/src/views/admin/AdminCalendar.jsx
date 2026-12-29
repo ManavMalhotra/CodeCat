@@ -18,6 +18,7 @@ import {
   updateClass,
   cancelClass,
 } from "@/services/api";
+import { useAuth } from "@/context/AuthContext";
 import { queryKeys, STALE } from "@/lib/queryClient";
 import { formatDate, formatHour, formatTimeRange, toDateKey } from "@/lib/format";
 
@@ -32,8 +33,9 @@ const RANGES = [
 const padHour = (h) => `${String(h).padStart(2, "0")}:00`;
 
 export default function AdminCalendar() {
+  const { timeZone } = useAuth();
   const queryClient = useQueryClient();
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(new Date(), timeZone);
   const [dateKey, setDateKey] = useState(todayKey);
   const [startHour, setStartHour] = useState(15);
 
@@ -249,7 +251,7 @@ export default function AdminCalendar() {
       label: "Time",
       render: (val, row) => (
         <span className="text-xs font-semibold text-[#1F1B18] tabular-nums">
-          {formatTimeRange(val, row.endTime)}
+          {formatTimeRange(val, row.endTime, timeZone, true)}
         </span>
       ),
     },

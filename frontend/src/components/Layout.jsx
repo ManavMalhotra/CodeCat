@@ -29,7 +29,8 @@ import { useAuth } from "@/context/AuthContext";
 import { usePlatformConfig } from "@/context/PlatformConfigContext";
 import { CodeCatLogo } from "@/components/brand/CodeCatLogo";
 import { Avatar } from "@/components/ui";
-import { formatDate } from "@/lib/format";
+import NotificationBell from "@/components/NotificationBell";
+import { formatDate, getTimezoneLabel } from "@/lib/format";
 
 const NAV_GROUPS = {
   student: [
@@ -107,7 +108,7 @@ const ROLE_LABELS = {
 export default function Layout({ title, subtitle, actions, rightRail, children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { profile, logout } = useAuth();
+  const { profile, timeZone, logout } = useAuth();
   const { teacherEarningsEnabled } = usePlatformConfig();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
@@ -271,8 +272,10 @@ export default function Layout({ title, subtitle, actions, rightRail, children }
           <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#665E57] bg-[#FAF7F2] border border-[#E6DFD5] px-3 py-1.5 rounded-full tabular-nums">
               <CalendarDays className="w-3.5 h-3.5 text-[#C2410C]" aria-hidden="true" />
-              {todayLabel}
+              {todayLabel} · {getTimezoneLabel(timeZone)}
             </span>
+
+            <NotificationBell />
 
             {rightRail && (
               <button

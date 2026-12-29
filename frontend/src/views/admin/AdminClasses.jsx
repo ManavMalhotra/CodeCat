@@ -15,6 +15,7 @@ import {
   rescheduleClass,
   cancelClass,
 } from "@/services/api";
+import { useAuth } from "@/context/AuthContext";
 import { queryKeys, STALE } from "@/lib/queryClient";
 import {
   formatDate,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/format";
 
 export default function AdminClasses() {
+  const { timeZone } = useAuth();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -45,7 +47,7 @@ export default function AdminClasses() {
   const [cancelReason, setCancelReason] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(new Date(), timeZone);
 
   const classesQ = useQuery({
     queryKey: queryKeys.allClasses,
@@ -183,7 +185,7 @@ export default function AdminClasses() {
       label: "Date & time",
       render: (val) => (
         <span className="text-xs text-[#524B45] tabular-nums">
-          {val ? `${formatDate(val)} · ${formatTime(val)}` : "TBD"}
+          {val ? `${formatDate(val, undefined, timeZone)} · ${formatTime(val, timeZone, true)}` : "TBD"}
         </span>
       ),
     },

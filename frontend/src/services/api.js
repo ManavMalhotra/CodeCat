@@ -51,7 +51,7 @@ api.interceptors.response.use(
     });
 
     if (error.code === "ERR_NETWORK") {
-      const networkError = new Error("Server not reachable. Please check if backend is running (http://localhost:8080).");
+      const networkError = new Error("Could not reach the server. Please check your connection and try again.");
       networkError.status = status;
       return Promise.reject(networkError);
     }
@@ -106,9 +106,6 @@ export const deleteCourse = (id) => api.delete(`/api/courses/${id}`);
 // ─────────────────────────────────────────────
 // 🎓 ENROLLMENT APIs
 // ─────────────────────────────────────────────
-export const enrollInCourse = (courseId) =>
-  api.post("/api/enrollments", { courseId });
-
 export const getMyCourses = () => api.get("/api/my-courses");
 
 export const getEnrollmentsByCourse = (courseId) =>
@@ -152,6 +149,13 @@ export const rescheduleClass = (id, data) =>
   api.put(`/api/classes/${id}/reschedule`, data);
 export const cancelClass = (id, reason = "") =>
   api.post(`/api/classes/${id}/cancel`, reason ? { reason } : {});
+
+// ─────────────────────────────────────────────
+// 🔔 NOTIFICATION APIs
+// ─────────────────────────────────────────────
+export const getNotifications = () => api.get("/api/notifications");
+export const markNotificationRead = (id) => api.put(`/api/notifications/${id}/read`);
+export const markAllNotificationsRead = () => api.put("/api/notifications/read-all");
 
 // ─────────────────────────────────────────────
 // 🕒 AVAILABILITY APIs
@@ -339,8 +343,6 @@ export const updatePlatformSettings = (data) => api.put("/api/admin/settings", d
 // ─────────────────────────────────────────────
 export const updateUserProfile = (data) =>
   api.put("/api/users/profile", data);
-export const changePassword = (data) =>
-  api.post("/api/users/change-password", data);
 
 // ─────────────────────────────────────────────
 // 📖 MODULE APIs

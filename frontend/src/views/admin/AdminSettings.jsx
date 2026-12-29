@@ -5,7 +5,9 @@ import toast from "react-hot-toast";
 import Layout from "@/components/Layout";
 import { SectionCard } from "@/components/ui";
 import { usePlatformConfig } from "@/context/PlatformConfigContext";
-import { updatePlatformSettings, changePassword } from "@/services/api";
+import { TEACHER_EARNINGS_UI } from "@/lib/features";
+import { updatePlatformSettings } from "@/services/api";
+import { changePassword } from "@/services/firebase";
 
 export default function AdminSettings() {
   const { config, setConfigLocal } = usePlatformConfig();
@@ -81,10 +83,7 @@ export default function AdminSettings() {
     }
     setSavingPwd(true);
     try {
-      await changePassword({
-        oldPassword: pwd.currentPassword,
-        newPassword: pwd.newPassword,
-      });
+      await changePassword(pwd.currentPassword, pwd.newPassword);
       toast.success("Password updated");
       setPwd({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err) {
@@ -97,7 +96,7 @@ export default function AdminSettings() {
   return (
     <Layout
       title="Settings"
-      subtitle="Platform currency, teacher default rate, and admin security"
+      subtitle="Platform currency, pricing limits, and admin security"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-5xl">
         <SectionCard
@@ -131,12 +130,14 @@ export default function AdminSettings() {
                   <option value="USD">USD ($) — US Dollar</option>
                 </select>
               </div>
-              <div>
-                <label htmlFor="st-rate" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
-                  Default teacher rate / class ({settings.currency === "USD" ? "$" : "₹"})
-                </label>
-                <input id="st-rate" type="number" min="0" name="defaultTeacherRate" value={settings.defaultTeacherRate} onChange={handleChange} className="input-field tabular-nums" />
-              </div>
+              {TEACHER_EARNINGS_UI && (
+                <div>
+                  <label htmlFor="st-rate" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                    Default teacher rate / class ({settings.currency === "USD" ? "$" : "₹"})
+                  </label>
+                  <input id="st-rate" type="number" min="0" name="defaultTeacherRate" value={settings.defaultTeacherRate} onChange={handleChange} className="input-field tabular-nums" />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -154,21 +155,23 @@ export default function AdminSettings() {
               </div>
             </div>
 
-            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E6DFD5] cursor-pointer">
-              <input
-                type="checkbox"
-                name="teacherEarningsEnabled"
-                checked={settings.teacherEarningsEnabled}
-                onChange={handleChange}
-                className="mt-0.5 w-4 h-4 accent-[#C2410C]"
-              />
-              <div>
-                <div className="text-sm font-medium text-[#1F1B18]">Enable teacher earnings</div>
-                <p className="text-xs text-[#665E57]">
-                  When turned off, the Earnings page, sidebar link, and dashboard card are hidden for all teachers. You can also override individual teachers under Users.
-                </p>
-              </div>
-            </label>
+            {TEACHER_EARNINGS_UI && (
+              <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E6DFD5] cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="teacherEarningsEnabled"
+                  checked={settings.teacherEarningsEnabled}
+                  onChange={handleChange}
+                  className="mt-0.5 w-4 h-4 accent-[#C2410C]"
+                />
+                <div>
+                  <div className="text-sm font-medium text-[#1F1B18]">Enable teacher earnings</div>
+                  <p className="text-xs text-[#665E57]">
+                    When turned off, the Earnings page, sidebar link, and dashboard card are hidden for all teachers. You can also override individual teachers under Users.
+                  </p>
+                </div>
+              </label>
+            )}
 
             <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E6DFD5] cursor-pointer">
               <input

@@ -26,6 +26,7 @@ export const queryKeys = {
   mySubmissions: (uid) => ["submissions", "my", uid],
 
   allClasses: ["classes", "all"],
+  notifications: (uid) => ["notifications", uid],
   teacherClasses: (uid) => ["classes", "teacher", uid],
   studentClasses: (uid) => ["classes", "student", uid],
   courseClasses: (courseId) => ["classes", "course", courseId],

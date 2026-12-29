@@ -18,7 +18,7 @@ import Layout from "@/components/Layout";
 import { Avatar, Badge, SectionCard } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { updateUserProfile, uploadAvatar } from "@/services/api";
-import { safeAvatarSrc } from "@/lib/format";
+import { COMMON_TIMEZONES, getBrowserTimezone, safeAvatarSrc } from "@/lib/format";
 import {
   AVATAR_SWATCHES,
   buildDiceBearUrl,
@@ -44,6 +44,7 @@ export default function ProfileSettings() {
     bio: "",
     skills: "",
     experience: "",
+    timezone: getBrowserTimezone(),
     publicProfile: true,
   });
 
@@ -78,7 +79,8 @@ export default function ProfileSettings() {
       bio: profile.bio || "",
       skills: profile.skills || "",
       experience: profile.experience || "",
-      publicProfile: profile.publicProfile !== false,
+      timezone: profile.timezone || getBrowserTimezone(),
+      publicProfile: roleKey !== "student" && profile.publicProfile !== false,
     });
 
     const currentUrl = profile.avatarUrl || "";
@@ -102,10 +104,9 @@ export default function ProfileSettings() {
   }, [profile, roleDefault.bg, roleDefault.style, styles]);
 
   const publicPath =
-    profile?.id && (roleKey === "teacher" || roleKey === "student")
-      ? roleKey === "teacher"
-        ? `/teachers/${profile.id}`
-        : `/students/${profile.id}`
+    // Student profiles are never public, so students get no link or sharing switch.
+    profile?.id && isTeacher
+      ? `/teachers/${profile.id}`
       : null;
 
   const avatarDirty = draftAvatar !== savedAvatar;
@@ -187,6 +188,7 @@ export default function ProfileSettings() {
         name: form.name.trim(),
         phone: form.phone.trim(),
         bio: form.bio.trim(),
+        timezone: form.timezone,
         ...(isTeacher ? { skills: form.skills.trim(), experience: form.experience.trim() } : {}),
         publicProfile: Boolean(form.publicProfile),
       });
@@ -556,6 +558,27 @@ export default function ProfileSettings() {
                 </div>
               </div>
             )}
+
+            <div>
+              <label htmlFor="pf-timezone" className="block text-sm font-medium text-[#1F1B18] mb-1.5">
+                Timezone
+              </label>
+              <select
+                id="pf-timezone"
+                value={form.timezone}
+                onChange={(e) => setForm((p) => ({ ...p, timezone: e.target.value }))}
+                className="input-field"
+              >
+                {!COMMON_TIMEZONES.some((tz) => tz.value === form.timezone) && form.timezone && (
+                  <option value={form.timezone}>{form.timezone}</option>
+                )}
+                {COMMON_TIMEZONES.map((tz) => (
+                  <option key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {publicPath && (
               <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E6DFD5] cursor-pointer">

@@ -39,15 +39,16 @@ import {
   formatDate,
   formatTime,
   getGreeting,
+  getUpcomingClasses,
   parseTimestamp,
   toDateKey,
 } from "@/lib/format";
 
 export default function StudentDashboard() {
-  const { user, profile } = useAuth();
+  const { user, profile, timeZone } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date(), timeZone));
 
   const coursesQ = useQuery({
     queryKey: queryKeys.myCourses(user?.uid),
@@ -114,17 +115,7 @@ export default function StudentDashboard() {
     return m;
   }, [courses]);
 
-  const upcomingClasses = useMemo(
-    () =>
-      classes
-        .filter((c) => c.status === "scheduled")
-        .sort((a, b) => {
-          const ta = parseTimestamp(a.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-          const tb = parseTimestamp(b.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-          return ta - tb;
-        }),
-    [classes]
-  );
+  const upcomingClasses = useMemo(() => getUpcomingClasses(classes), [classes]);
 
   const nextClass = upcomingClasses[0] || null;
   const completedClasses = classes.filter((c) => c.status === "completed");
@@ -188,6 +179,7 @@ export default function StudentDashboard() {
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
         onEventClick={() => router.push("/student/classes")}
+        timeZone={timeZone}
       />
 
       <SectionCard
@@ -243,6 +235,7 @@ export default function StudentDashboard() {
           cls={nextClass}
           courseLabel={nextClass ? courseMap[nextClass.courseId]?.title : undefined}
           personLabel={nextClass ? courseMap[nextClass.courseId]?.teacherName : undefined}
+          timeZone={timeZone}
           primaryAction={
             nextClass?.meetingLink ? (
               <a

@@ -40,11 +40,11 @@ import { queryKeys, STALE } from "@/lib/queryClient";
 import { formatDate, formatTime, parseTimestamp, toDateKey } from "@/lib/format";
 
 export default function AdminDashboard() {
-  const { profile } = useAuth();
+  const { profile, timeZone } = useAuth();
   const { formatMoney } = usePlatformConfig();
   const router = useRouter();
 
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(new Date(), timeZone);
 
   const dashQ = useQuery({
     queryKey: queryKeys.adminDashboard,
@@ -109,9 +109,9 @@ export default function AdminDashboard() {
   const todayClasses = useMemo(
     () =>
       classes
-        .filter((c) => c.status !== "cancelled" && toDateKey(c.startTime) === todayKey)
+        .filter((c) => c.status !== "cancelled" && toDateKey(c.startTime, timeZone) === todayKey)
         .sort((a, b) => (parseTimestamp(a.startTime)?.getTime() ?? 0) - (parseTimestamp(b.startTime)?.getTime() ?? 0)),
-    [classes, todayKey]
+    [classes, todayKey, timeZone]
   );
 
   const pendingTeacherReqs = teacherReqs.filter(
@@ -288,8 +288,8 @@ export default function AdminDashboard() {
                     href="/admin/classes"
                     className="flex items-center gap-4 px-5 py-3.5 hover:bg-[#FAF7F2] transition-colors"
                   >
-                    <span className="text-xs font-semibold text-[#1F1B18] tabular-nums w-16 shrink-0">
-                      {cls.startTime ? formatTime(cls.startTime) : "TBD"}
+                    <span className="text-xs font-semibold text-[#1F1B18] tabular-nums w-24 shrink-0">
+                      {cls.startTime ? formatTime(cls.startTime, timeZone, true) : "TBD"}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-[#1F1B18] truncate">

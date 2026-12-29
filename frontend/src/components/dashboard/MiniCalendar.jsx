@@ -11,9 +11,10 @@ export default function MiniCalendar({
   selectedDate,
   onSelectDate,
   onEventClick,
+  timeZone,
   title = "Schedule",
 }) {
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(new Date(), timeZone);
   const activeKey = selectedDate || todayKey;
 
   const [monthOffset, setMonthOffset] = useState(0);
@@ -22,13 +23,13 @@ export default function MiniCalendar({
   const eventMap = useMemo(() => {
     const map = {};
     for (const ev of events) {
-      const key = ev.dateKey || toDateKey(ev.startTime || ev.date);
+      const key = ev.dateKey || toDateKey(ev.startTime || ev.date, timeZone);
       if (!key) continue;
       if (!map[key]) map[key] = [];
       map[key].push(ev);
     }
     return map;
-  }, [events]);
+  }, [events, timeZone]);
 
   const cells = useMemo(() => {
     const now = new Date();
@@ -171,7 +172,7 @@ export default function MiniCalendar({
                     {ev.title || "Class session"}
                   </div>
                   <div className="text-[11px] text-[#665E57] truncate tabular-nums">
-                    {ev.startTime ? formatTime(ev.startTime) : ev.timeLabel || "Time TBD"}
+                    {ev.startTime ? formatTime(ev.startTime, timeZone, true) : ev.timeLabel || "Time TBD"}
                     {ev.meta ? ` · ${ev.meta}` : ""}
                   </div>
                 </div>

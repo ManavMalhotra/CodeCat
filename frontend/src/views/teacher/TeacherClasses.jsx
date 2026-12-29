@@ -36,10 +36,10 @@ import {
 } from "@/lib/format";
 
 export default function TeacherClasses() {
-  const { profile } = useAuth();
+  const { profile, timeZone } = useAuth();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all");
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date(), timeZone));
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState({
@@ -256,6 +256,7 @@ export default function TeacherClasses() {
       events={calendarEvents}
       selectedDate={selectedDate}
       onSelectDate={setSelectedDate}
+      timeZone={timeZone}
     />
   );
 
@@ -312,10 +313,10 @@ export default function TeacherClasses() {
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                   <div className="w-14 h-14 rounded-xl bg-[#FAF7F2] border border-[#E6DFD5] flex flex-col items-center justify-center shrink-0 tabular-nums">
                     <span className="text-[11px] font-semibold uppercase text-[#9A3412] leading-none">
-                      {start ? formatDate(start, { month: "short" }) : "TBD"}
+                      {start ? formatDate(start, { month: "short" }, timeZone) : "TBD"}
                     </span>
                     <span className="text-xl font-semibold text-[#1F1B18] leading-tight">
-                      {start ? start.getDate() : "--"}
+                      {start ? formatDate(start, { day: "numeric" }, timeZone) : "--"}
                     </span>
                   </div>
 
@@ -329,7 +330,7 @@ export default function TeacherClasses() {
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#665E57] mt-1.5 tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        {start ? `${formatDate(start)} · ${formatTimeRange(start, end)}` : "Time TBD"}
+                        {start ? `${formatDate(start, undefined, timeZone)} · ${formatTimeRange(start, end, timeZone, true)}` : "Time TBD"}
                       </span>
                       {courseTitle && (
                         <span className="inline-flex items-center gap-1.5">

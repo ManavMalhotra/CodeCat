@@ -44,18 +44,19 @@ import {
   formatTime,
   formatTimeRange,
   getGreeting,
+  getUpcomingClasses,
   parseTimestamp,
   toDateKey,
 } from "@/lib/format";
 
 export default function TeacherDashboard() {
-  const { profile } = useAuth();
+  const { profile, timeZone } = useAuth();
   const queryClient = useQueryClient();
   const { formatMoney, defaultTeacherRate, teacherEarningsEnabled } = usePlatformConfig();
   const earningsVisible =
     teacherEarningsEnabled !== false && profile?.earningsDisabled !== true;
   const router = useRouter();
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date(), timeZone));
 
   const classesQ = useQuery({
     queryKey: queryKeys.teacherClasses(profile?.id),
@@ -164,25 +165,15 @@ export default function TeacherDashboard() {
     return m;
   }, [courses]);
 
-  const todayKey = toDateKey(new Date());
-  const upcoming = useMemo(
-    () =>
-      classes
-        .filter((c) => c.status === "scheduled")
-        .sort((a, b) => {
-          const ta = parseTimestamp(a.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-          const tb = parseTimestamp(b.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-          return ta - tb;
-        }),
-    [classes]
-  );
+  const todayKey = toDateKey(new Date(), timeZone);
+  const upcoming = useMemo(() => getUpcomingClasses(classes), [classes]);
 
   const todayClasses = useMemo(
     () =>
       classes
-        .filter((c) => toDateKey(c.startTime) === todayKey)
+        .filter((c) => toDateKey(c.startTime, timeZone) === todayKey)
         .sort((a, b) => (parseTimestamp(a.startTime)?.getTime() ?? 0) - (parseTimestamp(b.startTime)?.getTime() ?? 0)),
-    [classes, todayKey]
+    [classes, todayKey, timeZone]
   );
 
   const completed = classes.filter((c) => c.status === "completed");
@@ -239,6 +230,7 @@ export default function TeacherDashboard() {
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
         onEventClick={() => router.push("/teacher/classes")}
+        timeZone={timeZone}
       />
 
       <SectionCard title="Quick actions">
@@ -289,6 +281,7 @@ export default function TeacherDashboard() {
         <NextClassHero
           cls={nextClass}
           courseLabel={nextClass ? courseMap[nextClass.courseId]?.title : undefined}
+          timeZone={timeZone}
           personLabel={
             nextClass?.studentId
               ? userMap[nextClass.studentId]?.name || "Enrolled student"

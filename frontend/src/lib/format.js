@@ -46,27 +46,85 @@ export function parseTimestamp(value) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function toDateKey(input = new Date()) {
+export const COMMON_TIMEZONES = [
+  { value: "Asia/Kolkata", label: "India (IST · Asia/Kolkata)" },
+  { value: "Asia/Dubai", label: "UAE (GST · Asia/Dubai)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT · Asia/Singapore)" },
+  { value: "Europe/London", label: "UK (GMT/BST · Europe/London)" },
+  { value: "Europe/Berlin", label: "Central Europe (CET · Europe/Berlin)" },
+  { value: "America/New_York", label: "US Eastern (ET · America/New_York)" },
+  { value: "America/Chicago", label: "US Central (CT · America/Chicago)" },
+  { value: "America/Denver", label: "US Mountain (MT · America/Denver)" },
+  { value: "America/Los_Angeles", label: "US Pacific (PT · America/Los_Angeles)" },
+  { value: "Australia/Sydney", label: "Sydney (AET · Australia/Sydney)" },
+  { value: "UTC", label: "UTC" },
+];
+
+export function getBrowserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+export function getTimezoneLabel(timeZone, date = new Date()) {
+  const tz = timeZone || getBrowserTimezone();
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      timeZoneName: "short",
+    }).formatToParts(date);
+    return parts.find((p) => p.type === "timeZoneName")?.value || tz;
+  } catch {
+    return tz;
+  }
+}
+
+export function toDateKey(input = new Date(), timeZone) {
   const d = parseTimestamp(input);
   if (!d) return "";
+  if (timeZone) {
+    try {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(d);
+    } catch {
+      // Fall back to local date parts below.
+    }
+  }
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
-export function formatDate(value, opts = { weekday: "short", day: "numeric", month: "short" }) {
-  const d = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Date(`${value}T12:00:00`)
-    : parseTimestamp(value);
+export function formatDate(value, opts = { weekday: "short", day: "numeric", month: "short" }, timeZone) {
+  const isDateOnly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const d = isDateOnly ? new Date(`${value}T12:00:00`) : parseTimestamp(value);
   if (!d) return "TBD";
-  return d.toLocaleDateString("en-GB", opts);
+  const effectiveOpts = !isDateOnly && timeZone ? { ...opts, timeZone } : opts;
+  try {
+    return d.toLocaleDateString("en-GB", effectiveOpts);
+  } catch {
+    return d.toLocaleDateString("en-GB", opts);
+  }
 }
 
-export function formatTime(value) {
+export function formatTime(value, timeZone, includeTz = false) {
   const d = parseTimestamp(value);
   if (!d) return "TBD";
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const opts = { hour: "numeric", minute: "2-digit" };
+  if (timeZone) opts.timeZone = timeZone;
+  if (includeTz) opts.timeZoneName = "short";
+  try {
+    return d.toLocaleTimeString("en-US", opts);
+  } catch {
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
 }
 
 export function formatHour(hour) {
@@ -76,18 +134,38 @@ export function formatHour(hour) {
   return `${mod}:00 ${h < 12 || h === 24 ? "AM" : "PM"}`;
 }
 
-export function formatTimeRange(start, end) {
+export function formatTimeRange(start, end, timeZone, includeTz = false) {
   const s = parseTimestamp(start);
   if (!s) return "Time TBD";
   const e = parseTimestamp(end);
-  if (!e) return formatTime(s);
-  return `${formatTime(s)} – ${formatTime(e)}`;
+  if (!e) return formatTime(s, timeZone, includeTz);
+  const base = `${formatTime(s, timeZone, false)} – ${formatTime(e, timeZone, includeTz)}`;
+  return base;
 }
 
-export function formatDateTime(value) {
+export function formatDateTime(value, timeZone, includeTz = false) {
   const d = parseTimestamp(value);
   if (!d) return "TBD";
-  return `${formatDate(d)} · ${formatTime(d)}`;
+  return `${formatDate(d, undefined, timeZone)} · ${formatTime(d, timeZone, includeTz)}`;
+}
+
+// Filters to scheduled classes that have not already finished (uses endTime, or startTime + 60m).
+export function getUpcomingClasses(classes = [], nowMs = Date.now()) {
+  const HOUR_MS = 60 * 60 * 1000;
+  return classes
+    .filter((c) => {
+      if (!c || c.status !== "scheduled") return false;
+      const start = parseTimestamp(c.startTime);
+      if (!start) return true;
+      const end = parseTimestamp(c.endTime);
+      const finishMs = end ? end.getTime() : start.getTime() + HOUR_MS;
+      return finishMs >= nowMs;
+    })
+    .sort((a, b) => {
+      const ta = parseTimestamp(a.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const tb = parseTimestamp(b.startTime)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return ta - tb;
+    });
 }
 
 export function getGreeting(date = new Date()) {

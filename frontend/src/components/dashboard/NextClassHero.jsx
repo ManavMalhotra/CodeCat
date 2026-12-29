@@ -8,6 +8,7 @@ export default function NextClassHero({
   cls,
   personLabel,
   courseLabel,
+  timeZone,
   primaryAction,
   secondaryAction,
   emptyTitle = "No upcoming classes scheduled",
@@ -39,7 +40,7 @@ export default function NextClassHero({
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-[#9A3412] shrink-0" aria-hidden="true" />
                 {cls.startTime
-                  ? `${formatDate(cls.startTime)} · ${formatTimeRange(cls.startTime, cls.endTime)}`
+                  ? `${formatDate(cls.startTime, undefined, timeZone)} · ${formatTimeRange(cls.startTime, cls.endTime, timeZone, true)}`
                   : "Time TBD"}
               </span>
               {personLabel && (

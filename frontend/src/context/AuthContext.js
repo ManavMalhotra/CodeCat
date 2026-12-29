@@ -11,6 +11,7 @@ import {
 import { auth } from "@/services/firebase";
 import { createUser, getMe } from "@/services/api";
 import { queryKeys } from "@/lib/queryClient";
+import { getBrowserTimezone } from "@/lib/format";
 
 const AuthContext = createContext(null);
 
@@ -100,9 +101,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [loadAndCacheProfile]);
 
+  const timeZone = profile?.timezone || getBrowserTimezone();
+
   const value = useMemo(
-    () => ({ user, profile, loading, register, login, logout, refreshProfile }),
-    [user, profile, loading, register, login, logout, refreshProfile]
+    () => ({ user, profile, timeZone, loading, register, login, logout, refreshProfile }),
+    [user, profile, timeZone, loading, register, login, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

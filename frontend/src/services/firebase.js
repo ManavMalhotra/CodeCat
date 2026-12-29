@@ -1,5 +1,11 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, sendPasswordResetEmail } from "firebase/auth";
+import {
+  EmailAuthProvider,
+  getAuth,
+  reauthenticateWithCredential,
+  sendPasswordResetEmail,
+  updatePassword,
+} from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -25,6 +31,27 @@ export const resetPassword = async (email) => {
     throw new Error("Authentication is not configured. Check Firebase environment variables.");
   }
   return await sendPasswordResetEmail(auth, email);
+};
+
+const PASSWORD_ERRORS = {
+  "auth/invalid-credential": "Your current password is incorrect.",
+  "auth/wrong-password": "Your current password is incorrect.",
+  "auth/weak-password": "Please choose a stronger new password.",
+  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+  "auth/network-request-failed": "Could not reach the sign-in service. Check your connection and try again.",
+};
+
+// Firebase checks the current password itself; our servers never see either password.
+export const changePassword = async (currentPassword, newPassword) => {
+  const user = auth?.currentUser;
+  if (!user?.email) throw new Error("Please sign in again to change your password.");
+  if (newPassword.length < 8) throw new Error("New password must be at least 8 characters.");
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+    await updatePassword(user, newPassword);
+  } catch (err) {
+    throw new Error(PASSWORD_ERRORS[err.code] || "Could not change your password. Please try again.");
+  }
 };
 
 export default app;
