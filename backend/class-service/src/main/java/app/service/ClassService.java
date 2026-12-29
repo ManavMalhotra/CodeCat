@@ -8,7 +8,6 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
 import com.google.firebase.cloud.FirestoreClient;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.UUID;
@@ -25,6 +24,9 @@ public class ClassService {
 
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     public List<ClassEntity> getAllClasses() throws Exception {
         Firestore db = FirestoreClient.getFirestore();
@@ -44,6 +46,21 @@ public class ClassService {
                 .toList();
     }
 
+    public ClassEntity getClassById(String id) throws Exception {
+        return FirestoreClient.getFirestore().collection(COLLECTION).document(id).get().get()
+                .toObject(ClassEntity.class);
+    }
+
+    /** True when the user is the course's main teacher or one of its co-teachers. */
+    public boolean teachesCourse(String uid, String courseId) throws Exception {
+        if (courseId == null || courseId.isBlank()) return false;
+        DocumentSnapshot course = FirestoreClient.getFirestore()
+                .collection("courses").document(courseId).get().get();
+        if (!course.exists()) return false;
+        return uid.equals(course.getString("teacherId"))
+                || (course.get("teacherIds") instanceof List<?> ids && ids.contains(uid));
+    }
+
     public ClassEntity createClass(ClassEntity classEntity) throws Exception {
         Firestore db = FirestoreClient.getFirestore();
 
@@ -54,48 +71,103 @@ public class ClassService {
         classEntity.setId(id);
         db.collection(COLLECTION).document(id).set(classEntity).get();
 
-        sendEmailToEnrolledStudents(classEntity);
+        sendClassNotifications(classEntity, "scheduled", null);
 
         return classEntity;
     }
-@Async
-private void sendEmailToEnrolledStudents(ClassEntity classEntity) {
-    try {
-        Firestore db = FirestoreClient.getFirestore();
 
-        // Enrollments se students fetch karo
-        List<QueryDocumentSnapshot> enrollments = db.collection("enrollments")
-                .whereEqualTo("courseId", classEntity.getCourseId())
-                .get()
-                .get()
-                .getDocuments();
+    private String formatTimeForZone(String isoStart, String timeZone) {
+        if (isoStart == null || isoStart.isBlank()) return "Time TBD";
+        try {
+            java.time.Instant instant = java.time.Instant.parse(isoStart);
+            java.time.ZoneId zone;
+            try {
+                zone = (timeZone != null && !timeZone.isBlank())
+                        ? java.time.ZoneId.of(timeZone.trim())
+                        : java.time.ZoneId.of("UTC");
+            } catch (Exception ignored) {
+                zone = java.time.ZoneId.of("UTC");
+            }
+            java.time.ZonedDateTime zdt = instant.atZone(zone);
+            return java.time.format.DateTimeFormatter
+                    .ofPattern("EEE, d MMM yyyy · h:mm a z", java.util.Locale.ENGLISH)
+                    .format(zdt);
+        } catch (Exception e) {
+            return isoStart;
+        }
+    }
 
-        for (QueryDocumentSnapshot enrollment : enrollments) {
-            String studentId = enrollment.getString("studentId");
+    private void sendClassNotifications(ClassEntity classEntity, String eventType, String reason) {
+        // Dispatch off the request thread so SMTP latency cannot block class mutations.
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+        try {
+            Firestore db = FirestoreClient.getFirestore();
+            java.util.Set<String> recipientIds = new java.util.LinkedHashSet<>();
 
-            // User collection se email fetch karo
-            DocumentSnapshot userDoc = db.collection("users")
-                    .document(studentId)
-                    .get()
-                    .get();
+            if (classEntity.getStudentId() != null && !classEntity.getStudentId().isBlank()) {
+                recipientIds.add(classEntity.getStudentId().trim());
+            } else if (classEntity.getCourseId() != null && !classEntity.getCourseId().isBlank()) {
+                List<QueryDocumentSnapshot> enrollments = db.collection("enrollments")
+                        .whereEqualTo("courseId", classEntity.getCourseId())
+                        .get()
+                        .get()
+                        .getDocuments();
+                for (QueryDocumentSnapshot enrollment : enrollments) {
+                    String studentId = enrollment.getString("studentId");
+                    if (studentId != null && !studentId.isBlank()) {
+                        recipientIds.add(studentId.trim());
+                    }
+                }
+            }
 
-            if (userDoc.exists()) {
+            if (classEntity.getTeacherId() != null && !classEntity.getTeacherId().isBlank()) {
+                recipientIds.add(classEntity.getTeacherId().trim());
+            }
+
+            String classTitle = (classEntity.getTitle() != null && !classEntity.getTitle().isBlank())
+                    ? classEntity.getTitle()
+                    : "Live class";
+            String notifTitle = "rescheduled".equalsIgnoreCase(eventType)
+                    ? "Class rescheduled"
+                    : "cancelled".equalsIgnoreCase(eventType)
+                        ? "Class cancelled"
+                        : "Class scheduled";
+            String notifType = "class_" + eventType.toLowerCase();
+
+            for (String recipientId : recipientIds) {
+                DocumentSnapshot userDoc = db.collection("users").document(recipientId).get().get();
+                if (!userDoc.exists()) continue;
+
                 String email = userDoc.getString("email");
                 String name = userDoc.getString("name");
+                String role = userDoc.getString("role");
+                String tz = userDoc.getString("timezone");
+                String formattedTime = formatTimeForZone(classEntity.getStartTime(), tz);
 
-                // Email bhejo
+                String link = "teacher".equalsIgnoreCase(role)
+                        ? "/teacher/classes"
+                        : "admin".equalsIgnoreCase(role)
+                            ? "/admin/classes"
+                            : "/student/classes";
+                String message = classTitle + " · " + formattedTime
+                        + (reason != null && !reason.isBlank() ? " (" + reason.trim() + ")" : "");
+
+                try {
+                    notificationService.create(recipientId, notifType, notifTitle, message, link, classEntity.getId());
+                } catch (Exception nEx) {
+                    System.err.println("In-app notification failed for " + recipientId + ": " + nEx.getMessage());
+                }
+
                 emailService.sendClassNotification(
-                    email, name,
-                    classEntity.getTitle(),
-                    classEntity.getStartTime(),
-                    classEntity.getMeetingLink()
+                        email, name, classTitle, formattedTime,
+                        classEntity.getMeetingLink(), eventType, reason
                 );
             }
+        } catch (Exception e) {
+            System.err.println("Failed to send notifications: " + e.getMessage());
         }
-    } catch (Exception e) {
-        System.err.println("Failed to send notifications: " + e.getMessage());
+        });
     }
-}
    public List<ClassEntity> getStudentClasses(String studentId) throws Exception {
     Firestore db = FirestoreClient.getFirestore();
 
@@ -119,14 +191,19 @@ private void sendEmailToEnrolledStudents(ClassEntity classEntity) {
 
     List<ClassEntity> allClasses = new ArrayList<>();
     for (String courseId : courseIds) {
-        List<ClassEntity> classes = db.collection("classes")
+        List<QueryDocumentSnapshot> docs = db.collection("classes")
                 .whereEqualTo("courseId", courseId)
                 .get()
                 .get()
-                .toObjects(ClassEntity.class);
-        
-        System.out.println("🔍 Classes for " + courseId + ": " + classes.size());
-        allClasses.addAll(classes);
+                .getDocuments();
+        for (QueryDocumentSnapshot doc : docs) {
+            ClassEntity cls = doc.toObject(ClassEntity.class);
+            if (cls == null) continue;
+            if (cls.getId() == null || cls.getId().isEmpty()) cls.setId(doc.getId());
+            if (cls.getStudentId() == null || cls.getStudentId().isBlank() || studentId.equals(cls.getStudentId())) {
+                allClasses.add(cls);
+            }
+        }
     }
 
     System.out.println("🔍 Total classes: " + allClasses.size());
@@ -245,10 +322,11 @@ public void deleteClass(String id) throws Exception {
         }
 
         db.collection(COLLECTION).document(id).set(existing).get();
+        sendClassNotifications(existing, "cancelled", reason);
         return existing;
     }
 
-    public void rescheduleClass(String id, ClassEntity updatedClass) throws Exception {
+    public ClassEntity rescheduleClass(String id, ClassEntity updatedClass) throws Exception {
         Firestore db = FirestoreClient.getFirestore();
 
         ClassEntity existing = db.collection(COLLECTION)
@@ -274,5 +352,7 @@ public void deleteClass(String id) throws Exception {
         }
 
         db.collection(COLLECTION).document(id).set(existing).get();
+        sendClassNotifications(existing, "rescheduled", updatedClass.getReason());
+        return existing;
     }
 }

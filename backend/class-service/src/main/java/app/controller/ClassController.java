@@ -19,6 +19,33 @@ public class ClassController {
         return role != null && "admin".equalsIgnoreCase(role.toString());
     }
 
+    /** Admins manage any class; teachers manage classes they teach or that belong to their courses. */
+    private boolean canManage(HttpServletRequest request, ClassEntity cls) throws Exception {
+        if (isAdmin(request)) return true;
+        Object role = request.getAttribute("role");
+        String uid = (String) request.getAttribute("uid");
+        if (uid == null || role == null || !"teacher".equalsIgnoreCase(role.toString())) return false;
+        return uid.equals(cls.getTeacherId()) || classService.teachesCourse(uid, cls.getCourseId());
+    }
+
+    /** The teacherId on a new class comes from the caller, so only course ownership counts for it. */
+    private boolean canCreate(HttpServletRequest request, ClassEntity cls) throws Exception {
+        if (cls.getCourseId() == null || cls.getCourseId().isBlank()) return canManage(request, cls);
+        ClassEntity courseOnly = new ClassEntity();
+        courseOnly.setCourseId(cls.getCourseId());
+        return canManage(request, courseOnly);
+    }
+
+    private ResponseEntity<?> denyUnlessCanManage(HttpServletRequest request, String classId) throws Exception {
+        ClassEntity existing = classService.getClassById(classId);
+        if (existing == null) return ResponseEntity.notFound().build();
+        return canManage(request, existing) ? null : notYourClass();
+    }
+
+    private static ResponseEntity<?> notYourClass() {
+        return ResponseEntity.status(403).body("Only an admin or the class's teacher can do this");
+    }
+
     @GetMapping("/health")
     public String health() {
         return "Class Service running";
@@ -88,6 +115,7 @@ public ResponseEntity<?> createClass(@RequestBody ClassEntity classEntity,
         String uid = (String) request.getAttribute("uid");
         if (uid == null) return ResponseEntity.status(401).body("Unauthorized");
         
+        if (!canCreate(request, classEntity)) return notYourClass();
         ClassEntity created = classService.createClass(classEntity);
         return ResponseEntity.ok(created);
     } catch (Exception e) {
@@ -97,8 +125,10 @@ public ResponseEntity<?> createClass(@RequestBody ClassEntity classEntity,
 
 // ✅ Delete class endpoint
 @DeleteMapping("/classes/{id}")
-public ResponseEntity<?> deleteClass(@PathVariable String id) {
+public ResponseEntity<?> deleteClass(@PathVariable String id, HttpServletRequest request) {
     try {
+        ResponseEntity<?> denied = denyUnlessCanManage(request, id);
+        if (denied != null) return denied;
         classService.deleteClass(id);
         return ResponseEntity.ok("Class deleted");
     } catch (Exception e) {
@@ -113,6 +143,8 @@ public ResponseEntity<?> updateClass(@PathVariable String id,
     try {
         String uid = (String) request.getAttribute("uid");
         if (uid == null) return ResponseEntity.status(401).body("Unauthorized");
+        ResponseEntity<?> denied = denyUnlessCanManage(request, id);
+        if (denied != null) return denied;
         ClassEntity updated = classService.updateClass(id, updatedClass);
         if (updated == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(updated);
@@ -128,6 +160,8 @@ public ResponseEntity<?> cancelClass(@PathVariable String id,
     try {
         String uid = (String) request.getAttribute("uid");
         if (uid == null) return ResponseEntity.status(401).body("Unauthorized");
+        ResponseEntity<?> denied = denyUnlessCanManage(request, id);
+        if (denied != null) return denied;
         String reason = body != null ? body.get("reason") : null;
         ClassEntity cancelled = classService.cancelClass(id, reason);
         if (cancelled == null) return ResponseEntity.notFound().build();
@@ -139,10 +173,13 @@ public ResponseEntity<?> cancelClass(@PathVariable String id,
 
 @PutMapping("/classes/{id}/reschedule")
 public ResponseEntity<?> rescheduleClass(@PathVariable String id, 
-                                          @RequestBody ClassEntity updatedClass) {
+                                          @RequestBody ClassEntity updatedClass,
+                                          HttpServletRequest request) {
     try {
-        classService.rescheduleClass(id, updatedClass);
-        return ResponseEntity.ok("Class rescheduled successfully");
+        ResponseEntity<?> denied = denyUnlessCanManage(request, id);
+        if (denied != null) return denied;
+        ClassEntity updated = classService.rescheduleClass(id, updatedClass);
+        return ResponseEntity.ok(updated);
     } catch (Exception e) {
         return ResponseEntity.status(500).body("Error: " + e.getMessage());
     }
