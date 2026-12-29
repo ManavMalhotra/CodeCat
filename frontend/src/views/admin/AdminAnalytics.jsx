@@ -8,6 +8,7 @@ import { CardSkeleton, EmptyState, SectionCard, StatCard } from "@/components/ui
 import { usePlatformConfig } from "@/context/PlatformConfigContext";
 import { getAnalytics, getEnrollmentStats } from "@/services/api";
 import { queryKeys } from "@/lib/queryClient";
+import { TEACHER_EARNINGS_UI } from "@/lib/features";
 import { formatDate } from "@/lib/format";
 
 export default function AdminAnalytics() {
@@ -50,7 +51,11 @@ export default function AdminAnalytics() {
               value={formatMoney(stats?.totalRevenue || 0)}
               icon={<CreditCard />}
               color="brand"
-              helper={`${formatMoney(stats?.totalPaidToTeachers || 0)} paid to teachers`}
+              helper={
+                TEACHER_EARNINGS_UI
+                  ? `${formatMoney(stats?.totalPaidToTeachers || 0)} paid to teachers`
+                  : undefined
+              }
             />
             <StatCard
               label="Active students"

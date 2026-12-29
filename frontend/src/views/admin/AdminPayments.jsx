@@ -15,6 +15,7 @@ import {
 import { usePlatformConfig } from "@/context/PlatformConfigContext";
 import { getPayments, getPaymentSummary, getTeacherPayouts } from "@/services/api";
 import { queryKeys } from "@/lib/queryClient";
+import { TEACHER_EARNINGS_UI } from "@/lib/features";
 import { downloadCsv, formatDate } from "@/lib/format";
 
 export default function AdminPayments() {
@@ -31,13 +32,14 @@ export default function AdminPayments() {
   });
   const payQ = useQuery({
     queryKey: queryKeys.teacherPayouts,
+    enabled: TEACHER_EARNINGS_UI,
     queryFn: () => getTeacherPayouts().then((r) => r.data || []),
   });
 
   const transactions = txQ.data || [];
   const summary = sumQ.data || null;
   const payouts = payQ.data || [];
-  const loading = txQ.isLoading && sumQ.isLoading && payQ.isLoading;
+  const loading = txQ.isLoading && sumQ.isLoading && (!TEACHER_EARNINGS_UI || payQ.isLoading);
 
   const currentMonthKey = useMemo(() => {
     const d = new Date();
@@ -108,7 +110,7 @@ export default function AdminPayments() {
   return (
     <Layout
       title="Payments"
-      subtitle={`Platform transactions and teacher payouts (${currency})`}
+      subtitle={`Platform transactions${TEACHER_EARNINGS_UI ? " and teacher payouts" : ""} (${currency})`}
       actions={
         <button
           type="button"
@@ -126,27 +128,31 @@ export default function AdminPayments() {
           Online payment gateway checkout is not yet wired in this MVP. This screen displays stored Firestore ledger records directly.
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className={`grid grid-cols-2 ${TEACHER_EARNINGS_UI ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3.5`}>
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
+            Array.from({ length: TEACHER_EARNINGS_UI ? 4 : 3 }).map((_, i) => <CardSkeleton key={i} />)
           ) : (
             <>
               <StatCard label="Total revenue" value={formatMoney(totalRevenue)} icon={<TrendingUp />} color="emerald" />
-              <StatCard label="Paid to teachers" value={formatMoney(totalPaid)} icon={<ArrowUpRight />} color="amber" helper={`${payouts.length} payouts`} />
+              {TEACHER_EARNINGS_UI && (
+                <StatCard label="Paid to teachers" value={formatMoney(totalPaid)} icon={<ArrowUpRight />} color="amber" helper={`${payouts.length} payouts`} />
+              )}
               <StatCard label="This month" value={formatMoney(monthRev)} icon={<CreditCard />} color="brand" />
               <StatCard label="Ledger records" value={transactions.length} icon={<Receipt />} color="indigo" />
             </>
           )}
         </div>
 
-        <FilterTabs
-          tabs={[
-            { id: "all", label: "All records", count: transactions.length },
-            { id: "payouts", label: "Teacher payouts", count: payouts.length },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
+        {TEACHER_EARNINGS_UI && (
+          <FilterTabs
+            tabs={[
+              { id: "all", label: "All records", count: transactions.length },
+              { id: "payouts", label: "Teacher payouts", count: payouts.length },
+            ]}
+            active={tab}
+            onChange={setTab}
+          />
+        )}
 
         <SectionCard padded={false}>
           {loading ? (

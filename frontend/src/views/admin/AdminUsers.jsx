@@ -23,6 +23,7 @@ import {
   setUserEarningsDisabled,
 } from "@/services/api";
 import { queryKeys } from "@/lib/queryClient";
+import { TEACHER_EARNINGS_UI } from "@/lib/features";
 
 export default function AdminUsers() {
   const queryClient = useQueryClient();
@@ -132,7 +133,7 @@ export default function AdminUsers() {
       render: (val, row) => (
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge variant={(val || "active").toLowerCase()}>{val || "active"}</Badge>
-          {row.role === "teacher" && row.earningsDisabled && (
+          {TEACHER_EARNINGS_UI && row.role === "teacher" && row.earningsDisabled && (
             <Badge variant="neutral">Earnings off</Badge>
           )}
         </div>
@@ -280,9 +281,9 @@ export default function AdminUsers() {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-              {(selectedUser.role === "teacher" || selectedUser.role === "student") && selectedUser.publicProfile !== false && (
+              {selectedUser.role === "teacher" && selectedUser.publicProfile !== false && (
                 <Link
-                  href={selectedUser.role === "teacher" ? `/teachers/${selectedUser.id}` : `/students/${selectedUser.id}`}
+                  href={`/teachers/${selectedUser.id}`}
                   className="btn-secondary"
                 >
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -291,13 +292,15 @@ export default function AdminUsers() {
               )}
               {selectedUser.role === "teacher" && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleEarnings(selectedUser)}
-                    className="btn-secondary"
-                  >
-                    {selectedUser.earningsDisabled ? "Enable earnings" : "Disable earnings"}
-                  </button>
+                  {TEACHER_EARNINGS_UI && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleEarnings(selectedUser)}
+                      className="btn-secondary"
+                    >
+                      {selectedUser.earningsDisabled ? "Enable earnings" : "Disable earnings"}
+                    </button>
+                  )}
                   <Link href="/admin/calendar" className="btn-secondary">
                     View schedule
                   </Link>

@@ -6,6 +6,7 @@ import { getPlatformSettings } from "@/services/api";
 import { getCurrencyMeta, formatCurrency as fmtCurrency } from "@/lib/format";
 import { useAuth } from "@/context/AuthContext";
 import { queryKeys, STALE } from "@/lib/queryClient";
+import { TEACHER_EARNINGS_UI } from "@/lib/features";
 
 const DEFAULT_CONFIG = {
   platformName: "CodeCat",
@@ -73,7 +74,7 @@ export function PlatformConfigProvider({ children }) {
       currencySymbol: meta.symbol,
       defaultTeacherRate: config.defaultTeacherRate,
       platformName: config.platformName || "CodeCat",
-      teacherEarningsEnabled: config.teacherEarningsEnabled !== false,
+      teacherEarningsEnabled: TEACHER_EARNINGS_UI && config.teacherEarningsEnabled !== false,
       formatMoney: (amount, options) => fmtCurrency(amount, meta.code, options),
       refreshConfig,
       setConfigLocal,
@@ -99,7 +100,7 @@ export function usePlatformConfig() {
       currencySymbol: meta.symbol,
       defaultTeacherRate: DEFAULT_CONFIG.defaultTeacherRate,
       platformName: DEFAULT_CONFIG.platformName,
-      teacherEarningsEnabled: true,
+      teacherEarningsEnabled: TEACHER_EARNINGS_UI,
       formatMoney: (amount, options) => fmtCurrency(amount, meta.code, options),
       refreshConfig: async () => {},
       setConfigLocal: () => {},
